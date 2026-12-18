@@ -15,11 +15,11 @@ type Reader = ReturnType<typeof getDatabase> | IdentityTransaction;
 type StoredCart = typeof carts.$inferSelect;
 const ownedBy = (owner: CartOwner) => "accountId" in owner ? eq(carts.accountId, owner.accountId) : eq(carts.guestId, owner.guest.id);
 
-async function liveOffers(db: Reader, ids: string[]) {
-  if (!ids.length) return new Map<string, Offer>();
+export async function liveOffers(db: Reader, ids: string[]) {
+  if (!ids.length) return new Map<string, Offer & { variantId: string }>();
   const rows = await db.select({
     offerId: offers.id, pricePoisha: offers.pricePoisha, stock: inventory.quantity,
-    shopId: shops.id, shopName: shops.name, productId: products.id, name: products.name, variant: variants.name
+    shopId: shops.id, shopName: shops.name, productId: products.id, name: products.name, variant: variants.name, variantId: variants.id
   }).from(offers).innerJoin(inventory, eq(inventory.offerId, offers.id))
     .innerJoin(variants, eq(offers.variantId, variants.id)).innerJoin(products, eq(variants.productId, products.id))
     .innerJoin(shops, eq(offers.shopId, shops.id)).where(and(publicOfferCondition, inArray(offers.id, ids)));
@@ -83,7 +83,7 @@ export async function getCartCount(owner: CartOwner | null) {
   return row.lines.reduce((count, line) => count + line.quantity, 0);
 }
 
-async function lockCart(tx: IdentityTransaction, owner: CartOwner) {
+export async function lockCart(tx: IdentityTransaction, owner: CartOwner) {
   await tx.insert(carts).values("accountId" in owner ? owner : {
     guestId: owner.guest.id, expiresAt: owner.guest.expiresAt
   }).onConflictDoNothing();

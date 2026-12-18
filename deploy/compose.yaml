@@ -48,6 +48,15 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+  order-holds:
+    image: ${RISH_ORDER_HOLDS_IMAGE:-${RISH_IMAGE:?Set RISH_IMAGE to the tested release image}}
+    restart: unless-stopped
+    command: ["node", "packages/db/src/expire-holds.ts"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set the production DATABASE_URL}
+    depends_on:
+      postgres:
+        condition: service_healthy
   storefront:
     <<: *app
     command: ["pnpm", "--filter", "@rish/storefront", "start"]

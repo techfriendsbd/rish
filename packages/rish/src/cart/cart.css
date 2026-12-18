@@ -94,3 +94,5 @@
   .cart-layout { grid-template-columns: minmax(0, 1fr) minmax(19rem, .62fr); gap: 1.5rem; }
   .cart-summary, .cart-shop-header, .cart-item, .cart-merge { padding: 1.25rem; }
 }
+
+.cart-checkout-link { display: flex; align-items: center; justify-content: center; inline-size: 100%; text-decoration: none; }

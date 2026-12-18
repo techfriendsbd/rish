@@ -57,6 +57,13 @@
       "when": 1797605459190,
       "tag": "0007_product_detail",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797607309585,
+      "tag": "0008_checkout_orders",
+      "breakpoints": true
     }
   ]
 }

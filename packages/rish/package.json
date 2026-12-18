@@ -45,7 +45,11 @@
     "./storefront/campaigns": "./src/storefront/campaigns.ts",
     "./storefront/copy": "./src/storefront/copy.ts",
     "./storefront/detail": "./src/storefront/detail.ts",
-    "./storefront/detail-contracts": "./src/storefront/detail-contracts.ts"
+    "./storefront/detail-contracts": "./src/storefront/detail-contracts.ts",
+    "./checkout": "./src/checkout/service.ts",
+    "./checkout/contracts": "./src/checkout/contracts.ts",
+    "./checkout/geography": "./src/checkout/geography.ts",
+    "./checkout/copy": "./src/checkout/copy.ts"
   },
   "dependencies": {
     "@rish/db": "workspace:*",

@@ -10,7 +10,8 @@
     "./vendor-schema": "./src/vendor-schema.ts",
     "./catalog-schema": "./src/catalog-schema.ts",
     "./cart-schema": "./src/cart-schema.ts",
-    "./storefront-schema": "./src/storefront-schema.ts"
+    "./storefront-schema": "./src/storefront-schema.ts",
+    "./order-schema": "./src/order-schema.ts"
   },
   "scripts": {
     "generate": "drizzle-kit generate"

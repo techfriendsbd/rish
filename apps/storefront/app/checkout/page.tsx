@@ -1,33 +1,30 @@
 import Link from "next/link";
 import { getPreferences } from "@rish/core/server-preferences";
+import { getAppSession } from "@rish/core/auth";
+import { currentCartOwner } from "@rish/core/cart";
 import { buyNowIntentSchema } from "@rish/core/storefront/detail-contracts";
-import { resolveBuyNow } from "@rish/core/storefront/detail";
-import { formatTaka } from "@rish/core/i18n";
+import { checkoutPreview } from "@rish/core/checkout";
+import type { CheckoutSource } from "@rish/core/checkout/contracts";
+import { checkoutCopy } from "@rish/core/checkout/copy";
 import { detailCopy } from "../components/detail-copy";
-import { cartCopy } from "@rish/core/cart/copy";
+import { CheckoutForm } from "./CheckoutForm";
+import "./checkout.css";
 
 export default async function Checkout({ searchParams }: PageProps<"/checkout">) {
-  const [{ locale }, raw] = await Promise.all([getPreferences(), searchParams]);
-  const c = detailCopy[locale], cart = cartCopy[locale];
+  const [{ locale }, raw, owner, session] = await Promise.all([getPreferences(), searchParams, currentCartOwner(), getAppSession("customer")]);
+  const c = checkoutCopy[locale];
   const { intent, ...fields } = raw;
   const parsed = buyNowIntentSchema.safeParse(fields);
-  const result = intent === "buy-now" && parsed.success ? await resolveBuyNow(parsed.data) : null;
-  const row = result?.row;
-  const back = row ? `/catalog/${row.product.id}?offer=${row.offer.id}&variant=${row.variant.id}` : "/catalog";
-  return <section className="store-page">
-    <h1>{c.checkout}</h1>
-    {result && "quote" in result && result.quote && row ? <>
-      <p>{c.checkoutPending}</p>
-      <div className="detail-checkout-summary">
-        <h2>{row.product.name}</h2><p>{row.variant.name} · {row.shop.name}</p>
-        <dl><div><dt>{c.subtotal}</dt><dd>{formatTaka(result.quote.subtotalPoisha, locale)}</dd></div>
-          {result.quote.standardFeePoisha !== null && <div><dt>{cart.standardFee}</dt><dd>{formatTaka(result.quote.standardFeePoisha, locale)}</dd></div>}
-          {result.quote.promotionPoisha > 0 && <div><dt>{cart.promo}</dt><dd>−{formatTaka(result.quote.promotionPoisha, locale)}</dd></div>}
-          {result.quote.totalPoisha !== null && <div><dt>{c.orderEstimate}</dt><dd>{formatTaka(result.quote.totalPoisha, locale)}</dd></div>}
-        </dl>
-        {result.quote.totalPoisha === null && <p>{c.noDelivery}</p>}
-      </div>
-    </> : <p role="alert">{result && "error" in result && result.error ? cart.errors[result.error] : c.unavailableSelection}</p>}
-    <p>{c.cartIntact}</p><Link className="store-text-link" href={back}>{row ? c.back : c.browse}</Link>
+  const source: CheckoutSource | null = intent === "buy-now" && parsed.success ? { intent, selection: parsed.data } :
+    intent === undefined ? { intent: "cart" } : null;
+  const back = source?.intent === "buy-now" ?
+    `/catalog/${source.selection.productId}?offer=${source.selection.offerId}&variant=${source.selection.variantId}` : "/cart";
+  return <section className="store-page checkout-page">
+    <header className="checkout-heading"><h1>{c.title}</h1>
+      <Link className="store-text-link" href={back}>{source?.intent === "buy-now" ? detailCopy[locale].back : c.backCart}</Link>
+    </header>
+    {source ? <CheckoutForm key={JSON.stringify([session?.accountId, source])} source={source} preview={await checkoutPreview(owner, source)} locale={locale}
+      accountKey={session?.accountId ?? "guest"} email={session?.email ?? ""} back={back} /> :
+      <p role="alert">{c.invalidSelection}</p>}
   </section>;
 }

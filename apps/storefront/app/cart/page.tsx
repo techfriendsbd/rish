@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { checkoutCopy } from "@rish/core/checkout/copy";
 import { currentCartOwner } from "@rish/core/cart";
 import { getCart, type CartView } from "@rish/core/cart/service";
 import { cartCopy, cartLabels } from "@rish/core/cart/copy";
@@ -125,6 +126,7 @@ function Summary({ cart, locale }: { cart: CartView; locale: Locale }) {
         {q.totalPoisha !== null && <div className="cart-total"><dt>{c.total}</dt><dd>{l.taka(q.totalPoisha)}</dd></div>}
       </dl>
       {q.totalPoisha !== null && !cart.ready && <p className="cart-error">{c.checkoutWarning}</p>}
+      <Link className="cart-button cart-primary cart-checkout-link" href="/checkout">{checkoutCopy[locale].title}</Link>
       <p className="cart-muted">{c.draft}</p>
     </aside>
   );
