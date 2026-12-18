@@ -38,6 +38,11 @@ async function token(page: Page) {
   return cookie!.value;
 }
 
+async function openInviteForm(page: Page, locale: "en" | "bn") {
+  const open = page.getByRole("button", { name: staffCopy[locale].createTitle, exact: true });
+  if (await open.isVisible()) await open.click();
+}
+
 async function inviteLink(page: Page, email: string, previous?: string, container: Page | Locator = page) {
   if (!inbox) {
     const link = container.getByTestId("development-invite");
@@ -135,11 +140,13 @@ test("staff invitation, passkey, permission gates, disabled access and persisted
 
     await admin.getByRole("link", { name: staffCopy.en.staff }).click();
     await expect(admin.getByRole("heading", { name: staffCopy.en.staff, exact: true })).toBeVisible();
-    await matrix(admin, "provision", origin);
+    await matrix(admin, "provision", origin, locale => openInviteForm(admin, locale));
     await matrix(admin, "invalid-email", origin, async locale => {
+      await openInviteForm(admin, locale);
       await admin.getByRole("button", { name: staffCopy[locale].invite }).click();
       await expect(admin.locator("#staff-email-error")).toHaveText(staffCopy[locale].invalidEmail);
     });
+    await openInviteForm(admin, "en");
     await admin.getByLabel(staffCopy.en.email).fill(email);
     await admin.getByLabel(staffCopy.en.permissions["vendor.application.read"], { exact: true }).check();
     // A preference change must not erase the in-progress invitation.
