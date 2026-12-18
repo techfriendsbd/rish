@@ -71,7 +71,7 @@ export function ProductSpecifications({ row, locale, areaNames, initialSearch }:
           <h3><button type="button" aria-expanded={open} aria-controls={`spec-group-${index}`}
             onClick={() => { if (!searching && !keyOnly) setExpanded(current => ({ ...current, [groupKey]: !open })); }}
             aria-disabled={searching || keyOnly || undefined}>
-            <span>{group.label}</span><span className="detail-muted">{formatNumber(matches.length, locale)}{(searching || keyOnly) && "/" + formatNumber(group.specs.length, locale)}
+            <span><Highlight text={group.label} query={query} /></span><span className="detail-muted">{formatNumber(matches.length, locale)}{(searching || keyOnly) && "/" + formatNumber(group.specs.length, locale)}
               <span aria-hidden="true"> {open ? "−" : "+"}</span></span>
           </button></h3>
           <dl id={`spec-group-${index}`} hidden={!open}>{matches.map(spec => {
