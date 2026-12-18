@@ -124,7 +124,7 @@ test("three-shop guest cart updates, previews fresh quotes, and preserves locali
       await expect(page.locator(".cart-total dd")).toHaveText(formatTaka(516_899, "en"));
       const response = await post("/api/cart/quote", { area: "dhaka", speed: "standard", payment: "cod", vouchers: ["CART-TEST"] });
       expect((await response.json()).pricing.totalPoisha).toBe(516_899);
-      await page.getByRole("button", { name: "Remove · CART-TEST" }).click();
+      await page.getByRole("button", { name: "Remove · CART-TEST", exact: true }).click();
       await expect(page.locator(".cart-total dd")).toHaveText(formatTaka(517_000, "en"));
     }
 
