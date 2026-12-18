@@ -23,7 +23,7 @@ function ShopGroup({ group, locale }: { group: CartView["groups"][number]; local
         {pricing && <div className="cart-delivery">
           {deliveryFee === null || !pricing.estimatedBusinessDays ? <p>{c.parcelUnavailable}</p> :
             <p>{l.days(pricing.estimatedBusinessDays)} · {deliveryFee ? l.taka(deliveryFee) : c.free}</p>}
-          {pricing.standardDays && <div className="cart-progress">
+          {pricing.standardDays && (remaining > 0 || deliveryFee !== 0) && <div className="cart-progress">
             <p id={`delivery-${group.shopId}`}>{remaining ? l.remaining(remaining) : l.qualifies}</p>
             {remaining > 0 && <progress aria-labelledby={`delivery-${group.shopId}`} value={threshold - remaining} max={threshold} />}
           </div>}
@@ -39,7 +39,7 @@ function ShopGroup({ group, locale }: { group: CartView["groups"][number]; local
             </div>
             {!item.unavailable && <strong className="cart-amount">{l.taka(item.billableQuantity * item.unitPoisha)}</strong>}
           </div>
-          {!item.unavailable && <p className="cart-muted">{l.taka(item.unitPoisha)} × {l.number(item.billableQuantity)}</p>}
+          {item.billableQuantity > 1 && <p className="cart-muted">{l.taka(item.unitPoisha)} × {l.number(item.billableQuantity)}</p>}
           {item.unavailable && <p className="cart-error">{item.outOfStock ? c.outOfStock : c.unavailable} · {c.quantity} {l.number(item.quantity)}</p>}
           {!item.unavailable && item.quantity > item.stock && <p className="cart-error">{l.onlyStock(item.stock)} · {c.quantity} {l.number(item.quantity)}</p>}
           {item.priceChanged && <p className="cart-error">{l.priceChange(item.pricePoisha, item.unitPoisha)}</p>}
