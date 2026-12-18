@@ -4,7 +4,7 @@ import { allows, StaffError } from "@rish/core/backoffice/contracts";
 import { staffOrder } from "@rish/core/fulfillment";
 import { fulfillmentCopy } from "@rish/core/fulfillment/copy";
 import { ParcelPanel, SupportCases } from "@rish/core/fulfillment/ui";
-import { formatTaka } from "@rish/core/i18n";
+import { formatNumber, formatTaka } from "@rish/core/i18n";
 import { cartCopy } from "@rish/core/cart/copy";
 import type { QuoteInput } from "@rish/core/cart/contracts";
 import { getPreferences } from "@rish/core/server-preferences";
@@ -26,7 +26,7 @@ export default async function Page({ params }: PageProps<"/orders/[id]">) {
     <h1>{c.orderId}</h1><p className="fulfillment-id">{order.id}</p>
     <p>{c.customer} · {order.address.name} · {order.address.email}</p>
     <p>{c.payment} · {cartCopy[locale].payments[order.paymentMethod as QuoteInput["payment"]]} · {formatTaka(order.totalPoisha, locale)}</p>
-    <a href="#support-cases" className="fulfillment-jump">{c.support} ({data.cases.length})</a>
+    <a href="#support-cases" className="fulfillment-jump">{c.support} ({formatNumber(data.cases.length, locale)})</a>
     <h2>{c.parcels}</h2>{data.parcels.map(detail => <ParcelPanel key={detail.parcel.id} detail={detail} locale={locale} role="staff" support={support}
       finance={finance} endpoint={"/backoffice/api/orders/parcels/" + detail.parcel.id} />)}
     <SupportCases data={data} locale={locale} editable={support} />
