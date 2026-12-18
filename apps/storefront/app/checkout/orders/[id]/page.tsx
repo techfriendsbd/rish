@@ -2,8 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { currentCartOwner } from "@rish/core/cart";
 import { readOrder } from "@rish/core/checkout";
-import { buyNowHref } from "@rish/core/storefront/detail-contracts";
-import { districtId } from "@rish/core/checkout/geography";
 import { placementSchema } from "@rish/core/checkout/contracts";
 import { checkoutCopy } from "@rish/core/checkout/copy";
 import { cartCopy, cartLabels } from "@rish/core/cart/copy";
@@ -11,6 +9,8 @@ import { getPreferences } from "@rish/core/server-preferences";
 import { formatDate } from "@rish/core/i18n";
 import type { QuoteInput } from "@rish/core/cart/contracts";
 import { Amounts, dateRange } from "../../Summary";
+import { paymentGatewayAvailable } from "@rish/core/payments/sslcommerz";
+import { PaymentActions } from "../../PaymentActions";
 import "../../checkout.css";
 
 export default async function Receipt({ params }: PageProps<"/checkout/orders/[id]">) {
@@ -18,25 +18,29 @@ export default async function Receipt({ params }: PageProps<"/checkout/orders/[i
   if (!owner || !placementSchema.safeParse({ quoteId: id }).success) notFound();
   const result = await readOrder(owner, id);
   if (!result) notFound();
-  const { order, parcels } = result;
+  const { order, parcels, attempts, needsReview } = result;
   const c = checkoutCopy[locale], cart = cartCopy[locale], l = cartLabels(locale);
-  const line = parcels[0]?.lines[0];
-  const checkoutHref = order.source === "buy-now" && line ? buyNowHref({
-    offerId: line.offerId, productId: line.productId, variantId: line.variantId, quantity: line.quantity,
-    expectedPricePoisha: line.pricePoisha, area: districtId(order.address.district)
-  }) : "/checkout";
-  const title = order.status === "placed" ? c.placed : order.status === "payment_expired" ? c.paymentExpired : c.pending;
+  const attempt = attempts[0];
+  const paid = attempt?.status === "paid";
+  const pending = order.status === "pending_payment";
+  const retry = order.status === "payment_expired" && !needsReview;
+  const title = paid ? c.paymentSuccess : order.status === "placed" ? c.placed : needsReview ? c.paymentReview :
+    attempt?.status === "failed" ? c.paymentFailed : attempt?.status === "cancelled" ? c.paymentCancelled : pending ? c.pending : c.paymentExpired;
+  const body = paid ? c.paidBody : order.status === "placed" ? c.codBody : needsReview ? c.reviewBody :
+    attempt?.status === "failed" ? c.failedBody : attempt?.status === "cancelled" ? c.cancelledBody : pending ? c.pendingBody : c.expiredBody;
   return <section className="store-page checkout-receipt">
     <h1>{title}</h1>
     <div className="checkout-panel is-current">
-      <p>{order.status === "placed" ? c.codBody : order.status === "payment_expired" ? c.expiredBody : c.pendingBody}</p>
+      <p>{body}</p>
       <dl className="cart-breakdown checkout-receipt-id">
         <div><dt>{c.orderNumber}</dt><dd>{id}</dd></div>
-        <div><dt>{c.method}</dt><dd>{cart.payments[order.paymentMethod as QuoteInput["payment"]]}</dd></div>
+        <div><dt>{c.method}</dt><dd>{cart.payments[order.paymentMethod as QuoteInput["payment"]]}{attempt && <small className="payment-provider">SSLCommerz Sandbox</small>}</dd></div>
         {order.status === "pending_payment" && order.holdExpiresAt && <div><dt>{c.heldUntil}</dt>
           <dd>{formatDate(order.holdExpiresAt, locale, { dateStyle: "medium", timeStyle: "short" })}</dd></div>}
       </dl>
       <Amounts amounts={order.amounts} locale={locale} />
+      {(pending || needsReview && !paid) && <PaymentActions orderId={id} locale={locale} available={paymentGatewayAvailable()} allowResume={pending && !needsReview} />}
+      {retry && <div className="checkout-actions payment-actions"><Link className="cart-button cart-primary" href={`/checkout?retry=${id}`}>{c.retryCheckout}</Link></div>}
     </div>
     <div className="checkout-panel is-current">
       <h2>{c.delivery}</h2>
@@ -49,8 +53,8 @@ export default async function Receipt({ params }: PageProps<"/checkout/orders/[i
         <Amounts amounts={parcel.amounts} locale={locale} totalLabel={order.paymentMethod === "cod" ? c.due : c.total} />
       </section>)}
     </div>
-    <div className="checkout-actions">{order.status !== "placed" && <Link className="cart-button" href={checkoutHref}>{c.retryCheckout}</Link>}
-      <Link className="cart-button cart-primary" href="/catalog">{c.continueShopping}</Link>
+    <div className="checkout-actions">
+      <Link className={order.status === "placed" ? "cart-button cart-primary" : "cart-button"} href="/catalog">{c.continueShopping}</Link>
       {"guest" in owner && order.status === "placed" && <Link className="cart-button" href="/sign-in">{c.createAccount}</Link>}</div>
   </section>;
 }

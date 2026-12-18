@@ -14,19 +14,19 @@ import { CheckoutSummary } from "./Summary";
 
 type Address = CheckoutRequest["address"];
 type Step = "address" | "delivery" | "payment";
-type Draft = { address: Address; speed: CheckoutRequest["speed"]; payment: CheckoutRequest["payment"]; step: Step; quote: CheckoutQuote | null };
+export type Draft = { address: Address; speed: CheckoutRequest["speed"]; payment: CheckoutRequest["payment"]; step: Step; quote: CheckoutQuote | null };
 type Errors = Partial<Record<keyof Address, true>>;
 const steps: Step[] = ["address", "delivery", "payment"];
 
-export function CheckoutForm({ source, preview, locale, accountKey, email, back }: {
-  source: CheckoutSource; preview: CheckoutView; locale: Locale; accountKey: string; email: string; back: string;
+export function CheckoutForm({ source, preview, locale, accountKey, email, back, gatewayAvailable, retryDraft, retryId }: {
+  source: CheckoutSource; preview: CheckoutView; locale: Locale; accountKey: string; email: string; back: string; gatewayAvailable: boolean; retryDraft?: Draft; retryId?: string;
 }) {
   const c = checkoutCopy[locale], cart = cartCopy[locale], l = cartLabels(locale);
   const router = useRouter();
-  const key = "rish-checkout:" + accountKey + ":" + (source.intent === "cart" ? "cart" : source.selection.offerId + ":" + source.selection.quantity);
+  const key = "rish-checkout:" + accountKey + ":" + (source.intent === "cart" ? "cart" : source.selection.offerId + ":" + source.selection.quantity) + (retryId ? ":retry:" + retryId : "");
   const district = divisions.flatMap(division => division.districts.map(([en]) => ({ division: division.en, district: en })))
     .find(row => districtId(row.district) === preview.pricing.input.area);
-  const [draft, setDraft] = useState<Draft>({
+  const [draft, setDraft] = useState<Draft>(retryDraft ?? {
     address: { name: "", email, phone: "", division: district?.division ?? "", district: district?.district ?? "", area: "", addressLine: "" },
     speed: preview.pricing.input.speed, payment: preview.pricing.input.payment, step: "address", quote: null
   });
@@ -118,7 +118,7 @@ export function CheckoutForm({ source, preview, locale, accountKey, email, back 
   }
 
   async function place() {
-    if (!quote || working.current || !quote.ready) return;
+    if (!quote || working.current || !quote.ready || (draft.payment !== "cod" && !gatewayAvailable)) return;
     working.current = true;
     setBusy("place");
     setNotice(null);
@@ -129,6 +129,17 @@ export function CheckoutForm({ source, preview, locale, accountKey, email, back 
       const result: PlacementResult = await response.json();
       if ("orderId" in result && response.ok) {
         try { sessionStorage.removeItem(key); } catch { /* storage may be disabled */ }
+        if (draft.payment !== "cod") {
+          try {
+            const session = await fetch("/api/payments/sslcommerz/start", {
+              method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId: result.orderId })
+            });
+            if (session.ok) {
+              const { url } = await session.json();
+              if (url) { window.location.assign(url); return; }
+            }
+          } catch { /* The pending receipt provides recovery after a connection error. */ }
+        }
         router.push("/checkout/orders/" + result.orderId);
         router.refresh();
         return;
@@ -162,7 +173,7 @@ export function CheckoutForm({ source, preview, locale, accountKey, email, back 
   const deliveryReason = (speed: Draft["speed"]) => speed === "standard" ? delivery?.standardReason : delivery?.expressReason;
   const paymentReason = (method: Draft["payment"]) => quote?.paymentReasons[method];
   const paymentMessage = (method: Draft["payment"]) => paymentReason(method) === "disabled" ? cart.paymentUnavailable :
-    paymentReason(method) === "orderLimit" ? cart.codLimit : cart.codUnavailable;
+    paymentReason(method) === "orderLimit" ? (method === "cod" ? cart.codLimit : c.sandboxAmount) : cart.codUnavailable;
   const selectDivision = divisions.find(division => division.en === draft.address.division);
   const showSelection = view.lines.length > 0 || !!quote;
   const submitAddress = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); void refresh(draft, "delivery"); };
@@ -226,9 +237,10 @@ export function CheckoutForm({ source, preview, locale, accountKey, email, back 
             <legend className="visually-hidden">{cart.payment}</legend>
             {paymentMethod.options.filter(method => method === "online" || method === "cod" || paymentReason(method) !== "disabled" && !!quote).map(method =>
               <label className="checkout-option" key={method}>
-                <input type="radio" name="payment" value={method} checked={draft.payment === method} disabled={!!paymentReason(method)}
+                <input type="radio" name="payment" value={method} checked={draft.payment === method} disabled={!!paymentReason(method) || (method !== "cod" && !gatewayAvailable)}
                   onChange={() => void refresh({ ...draft, payment: method })} />
-                <span><strong>{cart.payments[method]}</strong>{paymentReason(method) && <small>{paymentMessage(method)}</small>}</span>
+                <span><strong>{cart.payments[method]}</strong>{method !== "cod" && !gatewayAvailable ? <small>{c.sandboxUnavailable}</small> : paymentReason(method) ? <small>{paymentMessage(method)}</small> :
+                  method === "online" ? <small>{c.sandboxHint}</small> : null}</span>
               </label>)}
           </fieldset>
           {quote && <p className="cart-muted">{c.quoteValid} · {formatDate(new Date(quote.expiresAt), locale, { hour: "numeric", minute: "2-digit" })}</p>}
@@ -246,8 +258,8 @@ export function CheckoutForm({ source, preview, locale, accountKey, email, back 
             <button type="button" className="cart-button checkout-mobile-only" onClick={() => go("delivery")} disabled={!!busy}>{c.back}</button>
             {expired || !quote || !quote.ready ?
               <button type="button" className="cart-button cart-primary" disabled={!!busy} onClick={() => void refresh(draft)}>{busy === "quote" ? c.updating : c.update}</button> :
-              <button type="button" className="cart-button cart-primary" disabled={!!busy || !quote.ready}
-                onClick={() => void place()}>{busy === "place" ? c.placing : `${draft.payment === "cod" ? c.place : c.pay} · ${quote.pricing.totalPoisha === null ? c.disabled : l.taka(quote.pricing.totalPoisha)}`}</button>}
+              <button type="button" className="cart-button cart-primary" disabled={!!busy || !quote.ready || (draft.payment !== "cod" && !gatewayAvailable)}
+                onClick={() => void place()}>{busy === "place" ? draft.payment === "cod" ? c.placing : c.openingPayment : `${draft.payment === "cod" ? c.place : c.pay} · ${quote.pricing.totalPoisha === null ? c.disabled : l.taka(quote.pricing.totalPoisha)}`}</button>}
           </div>
         </div>
       </CheckoutSummary>

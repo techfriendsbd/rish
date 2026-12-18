@@ -1,0 +1,41 @@
+import { handlePaymentNotification } from "@rish/core/payments";
+import { vendorJson } from "@rish/core/vendor/http";
+
+export async function notification(request: Request, result: "success" | "fail" | "cancel" | "ipn", token?: string) {
+  // SSLCommerz posts URL-encoded form data. No shopper cookie or Origin is required for IPN.
+  if (!/^application\/x-www-form-urlencoded(?:;|$)/i.test(request.headers.get("content-type") ?? "")) return vendorJson({ error: "invalid" }, 400);
+  const reader = request.body?.getReader();
+  if (!reader) return vendorJson({ error: "invalid" }, 400);
+  const chunks: Uint8Array[] = [];
+  let bytes = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > 32_768) { await reader.cancel(); return vendorJson({ error: "invalid" }, 413); }
+      chunks.push(value);
+    }
+  } finally { reader.releaseLock(); }
+  const fields = new URLSearchParams(Buffer.concat(chunks).toString("utf8"));
+  const reference = fields.get("tran_id") ?? "";
+  const validationId = fields.get("val_id") || undefined;
+  if (!/^[A-Za-z0-9_-]{1,30}$/.test(reference) || (validationId && !/^[A-Za-z0-9_-]{1,50}$/.test(validationId)) ||
+      fields.getAll("tran_id").length !== 1 || fields.getAll("val_id").length > 1) return vendorJson({ error: "invalid" }, 400);
+  try {
+    const response = await handlePaymentNotification({ reference, validationId, token, result });
+    if (result === "ipn") return vendorJson({ received: true });
+    const path = response.orderId ? `/checkout/orders/${response.orderId}` : "/checkout";
+    return new Response(null, { status: 303, headers: { Location: path, "Cache-Control": "no-store" } });
+  } catch {
+    console.error("SSLCommerz notification processing failed");
+    // Return 503 to IPN so an interrupted validation can be retried. For browser
+    // returns, preserve the owner's status page when the callback token resolves.
+    if (result !== "ipn" && token) {
+      const { paymentReturnOrder } = await import("@rish/core/payments");
+      const orderId = await paymentReturnOrder(token);
+      if (orderId) return new Response(null, { status: 303, headers: { Location: `/checkout/orders/${orderId}`, "Cache-Control": "no-store" } });
+    }
+    return vendorJson({ error: "unavailable" }, 503);
+  }
+}

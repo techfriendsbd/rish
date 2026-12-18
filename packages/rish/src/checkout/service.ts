@@ -3,7 +3,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { getDatabase } from "@rish/db";
 import { carts, type StoredCartLine } from "@rish/db/cart-schema";
 import { offers, inventory } from "@rish/db/catalog-schema";
-import { checkoutQuotes, orders, subOrders, stockReservations, paymentAttempts, type OrderLine, type DeliveryDates, type ParcelAmounts } from "@rish/db/order-schema";
+import { checkoutQuotes, orders, subOrders, stockReservations, paymentAttempts, paymentExceptions, type OrderLine, type DeliveryDates, type ParcelAmounts } from "@rish/db/order-schema";
 import type { IdentityTransaction } from "../auth/identity-store";
 import { liveOffers, lockCart, type CartOwner } from "../cart/service";
 import { priceCart } from "../cart/pricing";
@@ -11,6 +11,7 @@ import { getPricingSettings } from "../cart/settings";
 import { paymentMethod, type QuoteInput } from "../cart/contracts";
 import { checkoutRequestSchema, quoteLifetimeMs, holdLifetimeMs, type CheckoutRequest, type CheckoutSource } from "./contracts";
 import { districtId } from "./geography";
+import { onlineAmountAllowed, paymentGatewayAvailable } from "../payments/sslcommerz";
 
 const ownerKey = (owner: CartOwner) => "accountId" in owner ? "account:" + owner.accountId : "guest:" + owner.guest.id;
 const cartCondition = (owner: CartOwner) => "accountId" in owner ? eq(carts.accountId, owner.accountId) : eq(carts.guestId, owner.guest.id);
@@ -69,14 +70,19 @@ function calculate(lines: CheckoutLine[], input: QuoteInput, now = new Date()) {
   const billable = lines.filter(line => line.available && line.stock >= line.quantity)
     .map(line => ({ ...line, unitPoisha: line.pricePoisha }));
   const pricing = priceCart(billable, input, settings);
-  const paymentReasons = Object.fromEntries(paymentMethod.options.map(payment =>
-    [payment, priceCart(billable, { ...input, payment }, settings).paymentReason])) as PaymentReasons;
+  const gatewayAvailable = paymentGatewayAvailable();
+  const paymentReasons = Object.fromEntries(paymentMethod.options.map(payment => {
+    const result = priceCart(billable, { ...input, payment }, settings);
+    const reason = result.paymentReason ?? (payment !== "cod" && !gatewayAvailable ? "disabled" :
+      payment !== "cod" && result.totalPoisha !== null && !onlineAmountAllowed(result.totalPoisha) ? "orderLimit" : null);
+    return [payment, reason];
+  })) as PaymentReasons;
   const parcels = pricing.groups.map(group => ({
     ...group, shopName: lines.find(line => line.shopId === group.shopId)!.shopName,
     dates: group.estimatedBusinessDays ? deliveryDates(group.estimatedBusinessDays, now) : null
   }));
   const ready = lines.length > 0 && lines.every(line => line.available && line.stock >= line.quantity) &&
-    pricing.totalPoisha !== null && !pricing.voucherResults.some(result => result.reason);
+    pricing.totalPoisha !== null && !paymentReasons[input.payment] && !pricing.voucherResults.some(result => result.reason);
   return { lines, pricing, parcels, paymentReasons, ready };
 }
 export type CheckoutView = ReturnType<typeof calculate>;
@@ -196,6 +202,9 @@ export async function readOrder(owner: CartOwner, id: string) {
     if (!order) return null;
     const parcels = await tx.select().from(subOrders).where(eq(subOrders.orderId, id)).orderBy(subOrders.shopId);
     const attempts = await tx.select().from(paymentAttempts).where(eq(paymentAttempts.orderId, id));
-    return { order, parcels, attempts };
+    const [exception] = await tx.select({ id: paymentExceptions.id }).from(paymentExceptions)
+      .innerJoin(paymentAttempts, eq(paymentExceptions.attemptId, paymentAttempts.id))
+      .where(eq(paymentAttempts.orderId, id)).limit(1);
+    return { order, parcels, attempts, needsReview: Boolean(exception) };
   }, { isolationLevel: "repeatable read", accessMode: "read only" });
 }

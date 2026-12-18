@@ -68,3 +68,11 @@
 }
 
 .checkout-summary .cart-breakdown > div:not(.cart-total) { padding-block: 0; border-block-start: 0; }
+
+.payment-provider { display: block; color: var(--muted); font-size: .875rem; }
+.payment-actions .cart-button { text-align: center; min-inline-size: 0; white-space: normal; }
+.payment-actions .cart-primary { flex: 1 1 auto; }
+@media (max-width: 35rem) {
+  .payment-actions { display: grid; }
+  .payment-actions .cart-button { inline-size: 100%; }
+}

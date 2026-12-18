@@ -79,5 +79,22 @@ export const paymentAttempts = orderSchema.table("payment_attempts", {
   status: paymentStatus().notNull().default("pending"),
   amountPoisha: amount("amount_poisha").notNull(),
   currency: text().notNull().default("BDT"),
+  sessionUrl: text("session_url"),
+  sessionKey: text("session_key"),
+  validatedAt: time("validated_at"),
+  validationId: text("validation_id").unique(),
+  bankTransactionId: text("bank_transaction_id").unique(),
+  gatewayMethod: text("gateway_method"),
   createdAt: time("created_at").defaultNow().notNull()
 }, table => [index().on(table.orderId), check("payment_nonnegative", sql`${table.amountPoisha} >= 0`)]);
+
+export const paymentExceptions = orderSchema.table("payment_exceptions", {
+  id: uuid().defaultRandom().primaryKey(),
+  attemptId: uuid("attempt_id").references(() => paymentAttempts.id, { onDelete: "cascade" }),
+  fingerprint: text().notNull().unique(),
+  reason: text().notNull(),
+  reference: text().notNull(),
+  validationId: text("validation_id"),
+  observation: jsonb().$type<{ status?: string; amountPoisha?: number | null; currency?: string; reference?: string; bankTransactionId?: string }>().notNull(),
+  createdAt: time("created_at").defaultNow().notNull()
+}, table => [index().on(table.attemptId)]);

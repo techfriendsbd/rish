@@ -49,7 +49,9 @@
     "./checkout": "./src/checkout/service.ts",
     "./checkout/contracts": "./src/checkout/contracts.ts",
     "./checkout/geography": "./src/checkout/geography.ts",
-    "./checkout/copy": "./src/checkout/copy.ts"
+    "./checkout/copy": "./src/checkout/copy.ts",
+    "./payments": "./src/payments/service.ts",
+    "./payments/sslcommerz": "./src/payments/sslcommerz.ts"
   },
   "dependencies": {
     "@rish/db": "workspace:*",

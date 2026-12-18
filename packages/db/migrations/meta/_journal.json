@@ -64,6 +64,13 @@
       "when": 1797607309585,
       "tag": "0008_checkout_orders",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797623382905,
+      "tag": "0009_sslcommerz_payments",
+      "breakpoints": true
     }
   ]
 }

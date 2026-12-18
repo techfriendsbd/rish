@@ -28,6 +28,7 @@ export const checkoutRequestSchema = z.object({
   speed: z.enum(["standard", "express"]),
   payment: paymentMethod
 }).strict();
+export const paymentOrderSchema = z.object({ orderId: z.uuid() }).strict();
 export const placementSchema = z.object({ quoteId: z.uuid() }).strict();
 export type CheckoutSource = z.infer<typeof checkoutSourceSchema>;
 export type CheckoutRequest = z.infer<typeof checkoutRequestSchema>;
