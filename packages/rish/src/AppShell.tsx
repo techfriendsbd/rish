@@ -1,5 +1,8 @@
 import type { Metadata, Viewport } from "next";
+import Image from "next/image";
 import type { ReactNode } from "react";
+import dayLogo from "./branding/logo-day.png";
+import nightLogo from "./branding/logo-night.png";
 import { catalogs, type AppId } from "./i18n";
 import { PreferenceControls } from "./PreferenceControls";
 import { getPreferences } from "./server-preferences";
@@ -25,7 +28,16 @@ export async function AppShell({ app, children }: { app: AppId; children: ReactN
         <header className="masthead">
           <div className="shell-width masthead-inner">
             <a className="brand" href={appPaths[app]}>
-              <span className="wordmark" lang="en" translate="no">rish<span aria-hidden="true">.</span></span>
+              <Image
+                className="brand-logo"
+                src={theme === "night" ? nightLogo : dayLogo}
+                alt="Rish"
+                lang="en"
+                translate="no"
+                width={48}
+                height={48}
+                loading="eager"
+              />
               <span className="brand-context">{copy.apps[app].name}</span>
             </a>
             <PreferenceControls locale={locale} theme={theme} />

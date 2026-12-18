@@ -34,11 +34,13 @@ for (const app of apps) {
       const root = page.locator("html");
       const main = page.getByRole("main");
       const headline = page.getByRole("heading", { level: 1 });
+      const logo = page.getByRole("img", { name: "Rish", exact: true });
       const language = page.getByRole("button", { name: /^(বাংলা|EN)$/ });
       const themeButton = page.getByRole("button", { name: /^(Use (Day|Night) theme|(দিন|রাত)ের থিম চালু করুন)$/ });
 
       await expect(root).toHaveAttribute("lang", process.env.RISH_DEFAULT_LOCALE ?? "en");
       await expect(root).toHaveAttribute("data-theme", process.env.RISH_DEFAULT_THEME ?? "day");
+      await expect(page.getByRole("link", { name: /^Rish / })).toHaveAttribute("href", app.path);
       await page.keyboard.press("Tab");
       await expect(page.locator(".skip-link")).toBeFocused();
       await page.keyboard.press("Enter");
@@ -74,11 +76,15 @@ for (const app of apps) {
         };
         await expect(themeButton).toHaveAccessibleName(themeLabels[locale][nextTheme]);
         await expect(themeButton.locator(theme === "day" ? ".lucide-moon" : ".lucide-sun")).toBeVisible();
+        const logoSource = new RegExp(`logo-${theme}\\.`);
+        await expect(logo).toHaveAttribute("src", logoSource);
         await expect(headline).toHaveText(app[locale]);
         await expect(page).toHaveURL(route);
         await page.reload();
         await expect(root).toHaveAttribute("lang", locale);
         await expect(root).toHaveAttribute("data-theme", theme);
+        await expect(logo).toHaveAttribute("src", logoSource);
+        await expect.poll(() => logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
         await expect(headline).toHaveText(app[locale]);
 
         const sizes = await page.evaluate(async () => {

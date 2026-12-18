@@ -127,13 +127,7 @@ a {
 .brand:hover .brand-context { text-decoration: underline; }
 .brand:active { color: var(--accent); }
 
-.wordmark {
-  flex: none;
-  font: 750 2.125rem/1 var(--font-display);
-  letter-spacing: -.04em;
-}
-
-.wordmark span { color: var(--accent); }
+.brand-logo { flex: none; }
 
 .brand-context {
   border-inline-start: 1px solid var(--control-line);
