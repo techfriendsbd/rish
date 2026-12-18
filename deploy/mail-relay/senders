@@ -1,0 +1,2 @@
+/^info@banglacraft\.org$/ OK
+/.*/ REJECT This relay accepts only the configured Rish sender

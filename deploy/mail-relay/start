@@ -1,0 +1,22 @@
+#!/bin/bash
+set -euo pipefail
+
+/usr/lib/postfix/configure-instance.sh -
+install -d -m 0750 -o opendkim -g opendkim /run/opendkim
+install -m 0400 -o opendkim -g opendkim /run/mail-key/sender.private /run/opendkim/sender.private
+runuser -u opendkim -- opendkim -n -x /etc/opendkim.conf
+runuser -u opendkim -- opendkim -f -x /etc/opendkim.conf &
+signer_pid=$!
+
+postfix start-fg &
+postfix_pid=$!
+stop_services() {
+  postfix stop || true
+  kill -TERM "$signer_pid" 2>/dev/null || true
+  wait "$postfix_pid" "$signer_pid" || true
+}
+
+trap stop_services EXIT
+trap 'exit 0' TERM INT
+wait -n "$postfix_pid" "$signer_pid"
+exit 1

@@ -42,3 +42,7 @@ Playwright starts the development apps when needed. Start and migrate PostgreSQL
 - `@rish/core/shell` and `@rish/core/styles.css` provide the shell, self-hosted fonts, and semantic tokens. The shell reads independent `rish_locale` and `rish_theme` cookies across the domain, and renders the matching `html[lang][data-theme]` on the server. With no valid cookie, the app uses `RISH_DEFAULT_LOCALE` and `RISH_DEFAULT_THEME` from the server environment, with draft fallbacks of `en` and `day`.
 - Add service-owned Drizzle schemas under `packages/db/src`. Export the schema entries through `schema.ts` and run `pnpm --filter @rish/db generate --name=<change>`. Commit the generated SQL and metadata. Run `pnpm migrate` to apply migrations from the journal.
 - [Release procedure](deploy/README.md)
+
+## Local identity testing
+
+Run `pnpm migrate`, then start `pnpm dev` with a local `RISH_AUTH_SECRET` from `openssl rand -hex 32` and `RISH_AUTH_EMAIL_MODE=development` in `.env`. Open `/sign-in` for Storefront or `/vendor/verify-email` for the Vendor Portal. The development code appears in the verification form. Use `RISH_IDENTITY_DEV_TEST=1 pnpm test:e2e` for the development email matrix and mock Google checks. The mock Google browser check needs dummy `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `RISH_AUTH_ORIGIN=http://localhost:3000`. See the [release provider settings](deploy/README.md#identity-providers) for SMTP and actual Google configuration.

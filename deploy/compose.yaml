@@ -18,6 +18,12 @@ x-app: &app
     timeout: 6s
     retries: 8
 
+x-email: &email-env
+  RISH_AUTH_SECRET: ${RISH_AUTH_SECRET:-}
+  RISH_AUTH_EMAIL_MODE: ${RISH_AUTH_EMAIL_MODE:-}
+  RISH_AUTH_EMAIL_FROM: ${RISH_AUTH_EMAIL_FROM:-}
+  RISH_AUTH_SMTP_URL: ${RISH_AUTH_SMTP_URL:-}
+
 services:
   postgres:
     image: postgres:17-alpine
@@ -46,13 +52,16 @@ services:
     <<: *app
     command: ["pnpm", "--filter", "@rish/storefront", "start"]
     environment:
-      <<: *app-env
+      <<: [*app-env, *email-env]
+      RISH_AUTH_ORIGIN: ${RISH_AUTH_ORIGIN:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       HEALTH_URL: http://127.0.0.1:3000/api/health
   vendor:
     <<: *app
     command: ["pnpm", "--filter", "@rish/vendor", "start"]
     environment:
-      <<: *app-env
+      <<: [*app-env, *email-env]
       HEALTH_URL: http://127.0.0.1:3001/vendor/api/health
   backoffice:
     <<: *app
@@ -62,6 +71,8 @@ services:
       HEALTH_URL: http://127.0.0.1:3002/backoffice/api/health
   router:
     image: haproxy:3.2-alpine
+    labels:
+      org.rish.router-config: ${RISH_ROUTER_CONFIG_HASH:-local}
     restart: unless-stopped
     ports:
       - "127.0.0.1:${RISH_HTTP_PORT:-18080}:8080"

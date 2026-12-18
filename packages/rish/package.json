@@ -6,15 +6,28 @@
     "./i18n": "./src/i18n.ts",
     "./preferences": "./src/preferences.ts",
     "./shell": "./src/AppShell.tsx",
-    "./styles.css": "./src/shell.css"
+    "./styles.css": "./src/shell.css",
+    "./auth": "./src/auth/browser-session.ts",
+    "./auth/contracts": "./src/auth/contracts.ts",
+    "./auth/email": "./src/auth/email-flow.ts",
+    "./auth/google": "./src/auth/google.ts",
+    "./auth/ui": "./src/auth/AuthScreen.tsx",
+    "./server-preferences": "./src/server-preferences.ts"
   },
   "dependencies": {
+    "@rish/db": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "jose": "^6.3.1",
     "lucide-react": "1.83.0",
+    "nodemailer": "10.6.7",
     "zod": "4.6.7"
   },
   "peerDependencies": {
     "next": "^16.5.3",
     "react": "^19",
     "react-dom": "^19"
+  },
+  "devDependencies": {
+    "@types/nodemailer": "8.0.2"
   }
 }

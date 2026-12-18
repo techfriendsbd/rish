@@ -59,3 +59,27 @@ RISH_TEST_URL=https://rish.bd RISH_BUILD_REVISION="$revision" pnpm test:e2e
 Keep the previous image locally on the VPS. If startup checks fail during an update, the release script reuses the previously recorded image when available. If a public smoke check fails, restore the previous compatible revision using the same release procedure and verify it again. Database migrations move forward, so assess schema compatibility before an image rollback. Restore the edge file backup and reload Caddy if the first route installation needs to return to the VPS test page. The current image revision is recorded in `/opt/rish/current-revision`.
 
 D-05 remains open for the production API Gateway, automated Git deployment pipeline, and approved WebSocket uses. This VPS release uses a manually promoted Git revision and the existing Caddy TLS edge.
+
+## Identity providers
+
+Set a separate `RISH_AUTH_SECRET` on the VPS using `openssl rand -hex 32`. Keep it stable across releases so outstanding email codes and guest cookies can still be checked. Replacing it invalidates both. Signed-in session records and token hashes are in PostgreSQL.
+
+For Google sign-in, set `RISH_AUTH_ORIGIN=https://rish.bd` and the `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` of a Google OAuth web client. Register `https://rish.bd/api/auth/google/callback` as an authorized redirect URI. The app requests `openid email`. The Google button appears once the storefront has those settings. [Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect)
+
+For email codes, set `RISH_AUTH_EMAIL_MODE=smtp`, `RISH_AUTH_EMAIL_FROM`, and `RISH_AUTH_SMTP_URL`. A dedicated Google Workspace sender can use `smtps://<encoded-user>:<encoded-app-password>@smtp.gmail.com:465`. URL-encode the username and credential. Keep the secret in `/opt/rish/production.env` and use the Workspace-approved authentication configuration. The `development` mode displays labeled test codes only under `next dev`. [Google Workspace SMTP options](https://support.google.com/a/answer/176600?hl=en)
+
+### Interim Rish mail relay
+
+Rish has a separate send-only Postfix and OpenDKIM relay with its own private Docker network and mail queue. Only the Storefront and Vendor Portal addresses on that network can submit. The allowed envelope sender is `info@banglacraft.org`. The relay uses the approved existing BanglaCraft DKIM selector and a read-only key mount on the VPS.
+
+When using the relay, build and load the mail image from the same tested Git revision as the app image.
+
+```sh
+git archive "$revision:deploy/mail-relay" | docker build \
+  --build-arg "RISH_BUILD_REVISION=$revision" -t "rish-mail:$revision" -
+docker save "rish-mail:$revision" | gzip -1 | ssh "$RISH_SSH_HOST" 'gzip -d | docker load'
+```
+
+Set `RISH_MAIL_RELAY=1`, `RISH_AUTH_EMAIL_MODE=smtp`, `RISH_AUTH_EMAIL_FROM="Rish <info@banglacraft.org>"`, `RISH_AUTH_SMTP_URL="smtp://mail-relay:25/?privateRelay=true"`, and the approved `RISH_MAIL_DKIM_KEY` path in the host-only environment. The release script adds `deploy/compose.mail.yaml` and checks the relay image revision. The private SMTP connection carries no credential. Outbound SMTP uses TLS.
+
+When Rish switches to its own Workspace account, set `RISH_MAIL_RELAY=0`, replace the sender and SMTP URL, and verify a code delivery through the new sender before stopping the interim relay container. If rolling back to a revision before module 01, use the saved pre-module environment with the former image. The identity migration is additive.
