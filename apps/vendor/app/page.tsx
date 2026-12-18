@@ -8,7 +8,7 @@ import { ShellHome } from "@rish/core/shell";
 export default async function Page() {
   const [{ locale }, session] = await Promise.all([getPreferences(), getVerifiedVendorSession()]);
   const shop = session ? await ownShop(session) : null;
-  if (shop) redirect("/shop/" + shop.id);
+  if (shop) redirect(shop.suspendedAt ? "/become-a-vendor" : "/shop/" + shop.id);
   const copy = authCopy[locale];
   return (
     <>

@@ -7,3 +7,5 @@ export * from "./identity-schema.ts";
 export * from "./backoffice-schema.ts";
 
 export * from "./vendor-schema.ts";
+
+export * from "./catalog-schema.ts";

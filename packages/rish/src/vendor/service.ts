@@ -1,4 +1,5 @@
-import { and, asc, desc, eq, lte, ne } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, lte, ne } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { getDatabase } from "@rish/db";
 import { applications, applicationEvents, documents, shops, shopMemberships, type BusinessProfile } from "@rish/db/vendor-schema";
 import type { IdentityTransaction } from "../auth/identity-store";
@@ -102,30 +103,32 @@ export async function applicantDocument(session: Applicant, id: string) {
   return file;
 }
 
-const shopFields = {
-  id: shops.id, name: shops.name, description: shops.description, policies: shops.policies,
-  pickupAddress: shops.pickupAddress, verified: shops.verified, official: shops.official,
-  hasLogo: shops.logoMime
-};
-async function memberShop(db: Reader, session: Applicant, shopId?: string) {
+const authorizedShop = alias(shops, "authorized_shop");
+async function memberShop(db: Reader, session: Applicant, shopId?: string, lock = false, includeSuspended = false) {
   assertApplicant(session);
-  const [shop] = await db.select(shopFields).from(shops)
-    .innerJoin(shopMemberships, eq(shopMemberships.shopId, shops.id))
-    .innerJoin(applications, eq(applications.id, shops.applicationId))
+  const query = db.select({
+    id: authorizedShop.id, name: authorizedShop.name, description: authorizedShop.description, policies: authorizedShop.policies,
+    pickupAddress: authorizedShop.pickupAddress, verified: authorizedShop.verified, official: authorizedShop.official,
+    hasLogo: authorizedShop.logoMime, suspendedAt: authorizedShop.suspendedAt, suspensionReason: authorizedShop.suspensionReason
+  }).from(authorizedShop)
+    .innerJoin(shopMemberships, eq(shopMemberships.shopId, authorizedShop.id))
+    .innerJoin(applications, eq(applications.id, authorizedShop.applicationId))
     .where(and(eq(shopMemberships.accountId, session.accountId), eq(applications.accountId, session.accountId),
-      eq(applications.status, "accepted"), shopId ? eq(shops.id, shopId) : undefined));
+      eq(applications.status, "accepted"), includeSuspended ? undefined : isNull(authorizedShop.suspendedAt),
+      shopId ? eq(authorizedShop.id, shopId) : undefined));
+  const [shop] = lock ? await query.for("update", { of: authorizedShop }) : await query;
   return shop ?? null;
 }
 
 // Downstream vendor endpoints must use this guard with the requested shop ID.
 export async function requireShop(session: Applicant, shopId: string, db: Reader = getDatabase()) {
-  const shop = await memberShop(db, session, shopId);
+  const shop = await memberShop(db, session, shopId, db !== getDatabase());
   if (!shop) throw new VendorError("forbidden");
   return shop;
 }
 
 export async function ownShop(session: Applicant) {
-  return memberShop(getDatabase(), session);
+  return memberShop(getDatabase(), session, undefined, false, true);
 }
 
 export async function updateShop(session: Applicant, shopId: string, profile: z.infer<typeof shopSchema>) {

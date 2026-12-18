@@ -5,7 +5,7 @@ export async function healthResponse(app: "storefront" | "vendor" | "backoffice"
   let ready = false;
   try {
     const [result] = await getDatabase().execute<{ migrated: boolean }>(
-      sql`select to_regnamespace('rish_foundation') is not null and to_regclass('rish_auth.sessions') is not null and (${app} <> 'backoffice' or to_regclass('rish_backoffice.audit') is not null) and (${app} = 'storefront' or to_regclass('rish_vendor.shop_memberships') is not null) as migrated`
+      sql`select to_regnamespace('rish_foundation') is not null and to_regclass('rish_auth.sessions') is not null and (${app} <> 'backoffice' or to_regclass('rish_backoffice.audit') is not null) and (${app} = 'storefront' or to_regclass('rish_vendor.shop_memberships') is not null) and to_regclass('rish_catalog.offers') is not null and to_regclass('rish_catalog.offer_photos') is not null and to_regclass('rish_catalog.spec_reports_reporter_id_created_at_index') is not null as migrated`
     );
     ready = result?.migrated === true;
   } catch {

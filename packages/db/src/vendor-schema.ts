@@ -75,6 +75,8 @@ export const shops = vendor.table("shops", {
   pickupAddress: text("pickup_address").notNull(),
   verified: boolean().default(true).notNull(),
   official: boolean().default(false).notNull(),
+  suspendedAt: timestampTz("suspended_at"),
+  suspensionReason: text("suspension_reason"),
   logo: bytes("logo"),
   logoMime: text("logo_mime"),
   createdAt: timestampTz("created_at").defaultNow().notNull()

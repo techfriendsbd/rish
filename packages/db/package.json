@@ -7,7 +7,8 @@
     "./health": "./src/health.ts",
     "./identity-schema": "./src/identity-schema.ts",
     "./backoffice-schema": "./src/backoffice-schema.ts",
-    "./vendor-schema": "./src/vendor-schema.ts"
+    "./vendor-schema": "./src/vendor-schema.ts",
+    "./catalog-schema": "./src/catalog-schema.ts"
   },
   "scripts": {
     "generate": "drizzle-kit generate"

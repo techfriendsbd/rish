@@ -29,6 +29,13 @@
       "when": 1797588235983,
       "tag": "0003_vendor_onboarding",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797591097975,
+      "tag": "0004_catalog_offers",
+      "breakpoints": true
     }
   ]
 }

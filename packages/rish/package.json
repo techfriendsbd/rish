@@ -26,7 +26,12 @@
     "./vendor/review": "./src/vendor/review.ts",
     "./vendor/copy": "./src/vendor/copy.ts",
     "./vendor/styles.css": "./src/vendor/vendor.css",
-    "./vendor/ui": "./src/vendor/ui.tsx"
+    "./vendor/ui": "./src/vendor/ui.tsx",
+    "./catalog": "./src/catalog/service.ts",
+    "./catalog/contracts": "./src/catalog/contracts.ts",
+    "./catalog/copy": "./src/catalog/copy.ts",
+    "./catalog/ui": "./src/catalog/ui.tsx",
+    "./catalog/styles.css": "./src/catalog/catalog.css"
   },
   "dependencies": {
     "@rish/db": "workspace:*",

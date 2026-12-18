@@ -3,6 +3,7 @@ import { getVerifiedVendorSession, signOutApp } from "@rish/core/auth";
 import { getPreferences } from "@rish/core/server-preferences";
 import { getOwnApplication, ownShop } from "@rish/core/vendor";
 import { blankProfile, documentPolicy, editable } from "@rish/core/vendor/contracts";
+import { catalogCopy } from "@rish/core/catalog/copy";
 import { vendorCopy } from "@rish/core/vendor/copy";
 import { DocumentList, History, ProfileDetails } from "@rish/core/vendor/ui";
 import { ApplicationForm } from "../components/ApplicationForm";
@@ -32,7 +33,8 @@ export default async function BecomeAVendor() {
       <strong>{copy[status]}</strong>
       <p>{copy[status + "Detail" as "submittedDetail" | "correctionsDetail" | "acceptedDetail" | "declinedDetail"]}</p>
       {["corrections", "accepted", "declined"].includes(status) && lastDecision?.reason && <p className="vendor-reason">{lastDecision.reason}</p>}
-      {shop && <a className="auth-button auth-button-primary" href={"/vendor/shop/" + shop.id}>{copy.openShop}</a>}
+      {shop?.suspendedAt && <><strong>{catalogCopy[locale].suspendedAccess}</strong>{shop.suspensionReason && <p>{shop.suspensionReason}</p>}</>}
+      {shop && !shop.suspendedAt && <a className="auth-button auth-button-primary" href={"/vendor/shop/" + shop.id}>{copy.openShop}</a>}
     </section>}
     {editable(status) ? <ApplicationForm key={data?.application.submission ?? 0} locale={locale}
       initial={data?.application.profile ?? blankProfile} files={data?.files ?? []} policy={documentPolicy()}
