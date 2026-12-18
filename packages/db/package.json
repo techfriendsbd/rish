@@ -5,7 +5,8 @@
   "exports": {
     ".": "./src/client.ts",
     "./health": "./src/health.ts",
-    "./identity-schema": "./src/identity-schema.ts"
+    "./identity-schema": "./src/identity-schema.ts",
+    "./backoffice-schema": "./src/backoffice-schema.ts"
   },
   "scripts": {
     "generate": "drizzle-kit generate"

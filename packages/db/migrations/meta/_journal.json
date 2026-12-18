@@ -15,6 +15,13 @@
       "when": 1797583712068,
       "tag": "0001_identity_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797586271253,
+      "tag": "0002_backoffice_access",
+      "breakpoints": true
     }
   ]
 }

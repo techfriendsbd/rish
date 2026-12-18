@@ -16,7 +16,8 @@
     "test": "vitest run tests/*.test.ts",
     "test:e2e": "dotenv -e .env -- playwright test",
     "prototype": "node scripts/prototype.mjs",
-    "release:smoke": "node scripts/smoke.mjs"
+    "release:smoke": "node scripts/smoke.mjs",
+    "backoffice:bootstrap": "node --env-file-if-exists=.env packages/rish/src/backoffice/bootstrap.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

@@ -49,16 +49,22 @@ export async function deliverEmailCode(
   email: string,
   code: string
 ) {
+  return deliverEmailNotice(mode, email, verificationNotice(locale, scope, code));
+}
+
+export async function deliverEmailNotice(
+  mode: NonNullable<ReturnType<typeof emailDeliveryMode>>, email: string, notice: { subject: string; text: string }
+) {
   if (mode === "development") return true;
   const config = smtpConfig();
   if (!config) return false;
   try {
     const result = await nodemailer.createTransport(config.options).sendMail({
-      from: config.from, to: email, ...verificationNotice(locale, scope, code)
+      from: config.from, to: email, ...notice
     });
     return result.accepted.length === 1;
   } catch {
-    console.warn("Rish verification email could not be accepted by the SMTP relay");
+    console.warn("Rish authentication email could not be accepted by the SMTP relay");
     return false;
   }
 }

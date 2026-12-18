@@ -8,7 +8,7 @@ Rish runs on the shared Contabo VPS in Docker Compose project `rish` under `/opt
 | `/backoffice` and `/backoffice/*` | BackOffice, port 3002 |
 | `/` and other paths | Customer Storefront, port 3000 |
 
-The API routes are `/api/health`, `/vendor/api/health`, and `/backoffice/api/health`. Each route checks PostgreSQL for the foundation and identity schemas and responds with the app ID and Git revision. A missing migration or database connection returns HTTP 503. Docker also labels the release image with that Git revision.
+The API routes are `/api/health`, `/vendor/api/health`, and `/backoffice/api/health`. Each route checks PostgreSQL for the foundation and identity schemas, and the BackOffice route also checks its audit schema and responds with the app ID and Git revision. A missing migration or database connection returns HTTP 503. Docker also labels the release image with that Git revision.
 
 ## Build and verify
 
@@ -70,7 +70,7 @@ For email codes, set `RISH_AUTH_EMAIL_MODE=smtp`, `RISH_AUTH_EMAIL_FROM`, and `R
 
 ### Interim Rish mail relay
 
-Rish has a separate send-only Postfix and OpenDKIM relay with its own private Docker network and mail queue. Only the Storefront and Vendor Portal addresses on that network can submit. The allowed envelope sender is `info@banglacraft.org`. The relay uses the approved existing BanglaCraft DKIM selector and a read-only key mount on the VPS.
+Rish has a separate send-only Postfix and OpenDKIM relay with its own private Docker network and mail queue. Only the Storefront, Vendor Portal, and BackOffice addresses on that network can submit. The allowed envelope sender is `info@banglacraft.org`. The relay uses the approved existing BanglaCraft DKIM selector and a read-only key mount on the VPS.
 
 When using the relay, build and load the mail image from the same tested Git revision as the app image.
 
@@ -83,3 +83,25 @@ docker save "rish-mail:$revision" | gzip -1 | ssh "$RISH_SSH_HOST" 'gzip -d | do
 Set `RISH_MAIL_RELAY=1`, `RISH_AUTH_EMAIL_MODE=smtp`, `RISH_AUTH_EMAIL_FROM="Rish <info@banglacraft.org>"`, `RISH_AUTH_SMTP_URL="smtp://mail-relay:25/?privateRelay=true"`, and the approved `RISH_MAIL_DKIM_KEY` path in the host-only environment. The release script adds `deploy/compose.mail.yaml` and checks the relay image revision. The private SMTP connection carries no credential. Outbound SMTP uses TLS.
 
 When Rish switches to its own Workspace account, set `RISH_MAIL_RELAY=0`, replace the sender and SMTP URL, and verify a code delivery through the new sender before stopping the interim relay container. If rolling back to a revision before module 01, use the saved pre-module environment with the former image. The identity migration is additive.
+
+## BackOffice activation and recovery
+
+Set `RISH_BACKOFFICE_ORIGIN=https://rish.bd` and generate an independent `RISH_BACKOFFICE_SECRET` with `openssl rand -hex 32` in the restricted production environment. Keep the key stable across releases. BackOffice uses the configured authentication mail transport, including the private relay at its own allowed address when enabled.
+
+After migration 0002 is applied, the host operator initializes the designated PRD account (`superadming@rish.bd`) once from the live BackOffice container. Run this from the authorized VPS terminal and give the resulting private invitation to the designated account owner through an approved private channel. The invitation is usable once for 24 hours. The owner opens it and enrolls a user-verified passkey.
+
+```sh
+docker exec -it rish-backoffice-1 pnpm backoffice:bootstrap
+```
+
+If deliberate superadmin recovery is required, the host operator uses:
+
+```sh
+docker exec -it rish-backoffice-1 pnpm backoffice:bootstrap --recover
+```
+
+Recovery revokes existing superadmin sessions and the enrolled passkey, replaces any outstanding invitation, and writes an audit record. Deliver the renewed invitation privately to the verified designated account owner. D-01 remains open for final mailbox confirmation and recovery policy.
+
+The superadmin invites staff through `/backoffice/staff`. The mail transport submits the activation link to the staff email. An account remains invited until its passkey is enrolled. Resending replaces the previous link. Disabling access revokes the passkey, invitation, and sessions immediately. To restore access or recover a regular staff account, disable the account and restore it with a new invitation. D-07 remains open for final approval of permission grants.
+
+BackOffice JWTs last 15 minutes and require a current active account and persisted session. API callers pass the JWT as `Authorization: Bearer <token>`; the web app uses an HttpOnly session cookie. Use the public sign-in path, a designated test record, and read-only or disposable test data for release smoke. Do not run the opt-in development fixture suite against the live database.

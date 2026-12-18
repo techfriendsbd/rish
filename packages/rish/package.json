@@ -12,10 +12,18 @@
     "./auth/email": "./src/auth/email-flow.ts",
     "./auth/google": "./src/auth/google.ts",
     "./auth/ui": "./src/auth/AuthScreen.tsx",
-    "./server-preferences": "./src/server-preferences.ts"
+    "./server-preferences": "./src/server-preferences.ts",
+    "./backoffice/contracts": "./src/backoffice/contracts.ts",
+    "./backoffice": "./src/backoffice/http.ts",
+    "./backoffice/session": "./src/backoffice/session.ts",
+    "./backoffice/audit": "./src/backoffice/audit.ts",
+    "./backoffice/staff": "./src/backoffice/staff.ts",
+    "./backoffice/passkeys": "./src/backoffice/passkeys.ts",
+    "./auth/styles.css": "./src/auth/auth.css"
   },
   "dependencies": {
     "@rish/db": "workspace:*",
+    "@simplewebauthn/server": "14.2.1",
     "drizzle-orm": "0.45.4",
     "jose": "^6.3.1",
     "lucide-react": "1.83.0",

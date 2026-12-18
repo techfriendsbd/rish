@@ -46,3 +46,9 @@ Playwright starts the development apps when needed. Start and migrate PostgreSQL
 ## Local identity testing
 
 Run `pnpm migrate`, then start `pnpm dev` with a local `RISH_AUTH_SECRET` from `openssl rand -hex 32` and `RISH_AUTH_EMAIL_MODE=development` in `.env`. Open `/sign-in` for Storefront or `/vendor/verify-email` for the Vendor Portal. The development code appears in the verification form. Use `RISH_IDENTITY_DEV_TEST=1 pnpm test:e2e` for the development email matrix and mock Google checks. The mock Google browser check needs dummy `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `RISH_AUTH_ORIGIN=http://localhost:3000`. See the [release provider settings](deploy/README.md#identity-providers) for SMTP and actual Google configuration.
+
+## BackOffice access
+
+Set a local-only `RISH_BACKOFFICE_SECRET` (generate it with `openssl rand -hex 32`) and `RISH_BACKOFFICE_ORIGIN=http://localhost:3000` in `.env`. Run the migrations and start the apps. The host-only command `pnpm backoffice:bootstrap` creates the designated superadmin and prints a private, single-use invitation. Open that link and enroll a passkey. The signed-in superadmin can manage staff at `/backoffice/staff` and view access history at `/backoffice/audit`.
+
+In development email mode, the administrator sees labeled invitation links after inviting staff. They are displayed only under `next dev`. Use a disposable local database for `RISH_BACKOFFICE_TEST=1 pnpm test:e2e`, which exercises the real passkey flow with Chromium virtual authenticators and removes its own test records. Production activation and recovery use the [host operator procedure](deploy/README.md#backoffice-activation-and-recovery).

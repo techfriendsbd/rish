@@ -11,6 +11,12 @@ services:
         gw_priority: 1
       auth-mail:
         ipv4_address: 10.238.246.3
+  backoffice:
+    networks:
+      default:
+        gw_priority: 1
+      auth-mail:
+        ipv4_address: 10.238.246.5
   mail-relay:
     image: ${RISH_MAIL_IMAGE:?Set RISH_MAIL_IMAGE to the tested mail relay image}
     init: true

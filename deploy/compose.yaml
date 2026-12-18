@@ -67,7 +67,9 @@ services:
     <<: *app
     command: ["pnpm", "--filter", "@rish/backoffice", "start"]
     environment:
-      <<: *app-env
+      <<: [*app-env, *email-env]
+      RISH_BACKOFFICE_SECRET: ${RISH_BACKOFFICE_SECRET:-}
+      RISH_BACKOFFICE_ORIGIN: ${RISH_BACKOFFICE_ORIGIN:-}
       HEALTH_URL: http://127.0.0.1:3002/backoffice/api/health
   router:
     image: haproxy:3.2-alpine

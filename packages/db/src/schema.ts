@@ -3,3 +3,5 @@ import { pgSchema } from "drizzle-orm/pg-core";
 export const foundation = pgSchema("rish_foundation");
 
 export * from "./identity-schema.ts";
+
+export * from "./backoffice-schema.ts";
