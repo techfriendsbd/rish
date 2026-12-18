@@ -140,21 +140,22 @@ test("staff invitation, passkey, permission gates, disabled access and persisted
 
     await admin.getByRole("link", { name: staffCopy.en.staff }).click();
     await expect(admin.getByRole("heading", { name: staffCopy.en.staff, exact: true })).toBeVisible();
+    const inviteForm = admin.locator("#invite-form");
     await matrix(admin, "provision", origin, locale => openInviteForm(admin, locale));
     await matrix(admin, "invalid-email", origin, async locale => {
       await openInviteForm(admin, locale);
-      await admin.getByRole("button", { name: staffCopy[locale].invite }).click();
-      await expect(admin.locator("#staff-email-error")).toHaveText(staffCopy[locale].invalidEmail);
+      await inviteForm.getByRole("button", { name: staffCopy[locale].invite }).click();
+      await expect(inviteForm.locator("#staff-email-error")).toHaveText(staffCopy[locale].invalidEmail);
     });
     await openInviteForm(admin, "en");
-    await admin.getByLabel(staffCopy.en.email).fill(email);
-    await admin.getByLabel(staffCopy.en.permissions["vendor.application.read"], { exact: true }).check();
+    await inviteForm.getByLabel(staffCopy.en.email).fill(email);
+    await inviteForm.getByLabel(staffCopy.en.permissions["vendor.application.read"], { exact: true }).check();
     // A preference change must not erase the in-progress invitation.
     await admin.getByRole("button", { name: "বাংলা", exact: true }).click();
-    await expect(admin.getByLabel(staffCopy.bn.email)).toHaveValue(email);
-    await expect(admin.getByLabel(staffCopy.bn.permissions["vendor.application.read"], { exact: true })).toBeChecked();
+    await expect(inviteForm.getByLabel(staffCopy.bn.email)).toHaveValue(email);
+    await expect(inviteForm.getByLabel(staffCopy.bn.permissions["vendor.application.read"], { exact: true })).toBeChecked();
     await admin.getByRole("button", { name: "EN", exact: true }).click();
-    await admin.getByRole("button", { name: staffCopy.en.invite }).click();
+    await inviteForm.getByRole("button", { name: staffCopy.en.invite }).click();
     const firstInvite = await inviteLink(admin, email);
     const row = admin.locator(".bo-staff-row").filter({ hasText: email });
     await expect(row).toContainText(staffCopy.en.invited);
