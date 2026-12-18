@@ -51,7 +51,7 @@ export type SessionInput = {
   method: string; address: DeliveryAddress;
 };
 
-export function createSslcommerzAdapter(config: { storeId: string; password: string; origin: string }, transport: typeof fetch = fetch) {
+export function createSslcommerzAdapter(config: { storeId: string; password: string; origin: string; callbackBase?: string }, transport: typeof fetch = fetch) {
   async function json(url: URL, init?: RequestInit) {
     const response = await transport(url, { ...init, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(12_000) });
     if (!response.ok) throw new Error("SSLCommerz request failed");
@@ -66,12 +66,14 @@ export function createSslcommerzAdapter(config: { storeId: string; password: str
     async createSession(input: SessionInput) {
       if (!onlineAmountAllowed(input.amountPoisha) || input.currency !== "BDT") throw new Error("Unsupported sandbox total");
       const address = input.address;
-      const callback = (result: string) => new URL(`/api/payments/sslcommerz/${result}/${input.callbackToken}`, config.origin).href;
+      const callbackBase = new URL(config.callbackBase ?? "/api/payments/sslcommerz/", config.origin);
+      callbackBase.pathname = callbackBase.pathname.replace(/\/?$/, "/");
+      const callback = (result: string) => new URL(`${result}/${input.callbackToken}`, callbackBase).href;
       const body = new URLSearchParams({
         store_id: config.storeId, store_passwd: config.password,
         total_amount: (input.amountPoisha / 100).toFixed(2), currency: input.currency,
         tran_id: gatewayReference(input.reference), success_url: callback("success"), fail_url: callback("fail"),
-        cancel_url: callback("cancel"), ipn_url: new URL("/api/payments/sslcommerz/ipn", config.origin).href,
+        cancel_url: callback("cancel"), ipn_url: new URL("ipn", callbackBase).href,
         cus_name: address.name, cus_email: address.email, cus_add1: address.addressLine,
         cus_city: address.district, cus_state: address.division, cus_postcode: "0000", cus_country: "Bangladesh", cus_phone: address.phone,
         shipping_method: "Courier", ship_name: address.name, ship_add1: address.addressLine,
@@ -109,5 +111,5 @@ export function sandboxGateway() {
     const url = new URL(String(input));
     return fetch(new URL(url.pathname + url.search, origin), init);
   } : fetch;
-  return createSslcommerzAdapter({ storeId: process.env.RISH_SSLCOMMERZ_STORE_ID!, password: process.env.RISH_SSLCOMMERZ_STORE_PASSWORD!, origin: callbackOrigin()! }, transport);
+  return createSslcommerzAdapter({ storeId: process.env.RISH_SSLCOMMERZ_STORE_ID!, password: process.env.RISH_SSLCOMMERZ_STORE_PASSWORD!, origin: callbackOrigin()!, callbackBase: process.env.RISH_SSLCOMMERZ_CALLBACK_BASE_URL || undefined }, transport);
 }

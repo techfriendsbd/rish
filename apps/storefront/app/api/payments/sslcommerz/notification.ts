@@ -1,6 +1,11 @@
 import { handlePaymentNotification } from "@rish/core/payments";
 import { vendorJson } from "@rish/core/vendor/http";
 
+function browserReturn(path: string) {
+  const origin = process.env.RISH_AUTH_ORIGIN;
+  return new Response(null, { status: 303, headers: { Location: origin ? new URL(path, origin).href : path, "Cache-Control": "no-store" } });
+}
+
 export async function notification(request: Request, result: "success" | "fail" | "cancel" | "ipn", token?: string) {
   // SSLCommerz posts URL-encoded form data. No shopper cookie or Origin is required for IPN.
   if (!/^application\/x-www-form-urlencoded(?:;|$)/i.test(request.headers.get("content-type") ?? "")) return vendorJson({ error: "invalid" }, 400);
@@ -26,7 +31,7 @@ export async function notification(request: Request, result: "success" | "fail" 
     const response = await handlePaymentNotification({ reference, validationId, token, result });
     if (result === "ipn") return vendorJson({ received: true });
     const path = response.orderId ? `/checkout/orders/${response.orderId}` : "/checkout";
-    return new Response(null, { status: 303, headers: { Location: path, "Cache-Control": "no-store" } });
+    return browserReturn(path);
   } catch {
     console.error("SSLCommerz notification processing failed");
     // Return 503 to IPN so an interrupted validation can be retried. For browser
@@ -34,7 +39,7 @@ export async function notification(request: Request, result: "success" | "fail" 
     if (result !== "ipn" && token) {
       const { paymentReturnOrder } = await import("@rish/core/payments");
       const orderId = await paymentReturnOrder(token);
-      if (orderId) return new Response(null, { status: 303, headers: { Location: `/checkout/orders/${orderId}`, "Cache-Control": "no-store" } });
+      if (orderId) return browserReturn(`/checkout/orders/${orderId}`);
     }
     return vendorJson({ error: "unavailable" }, 503);
   }

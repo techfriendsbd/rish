@@ -1,0 +1,6 @@
+# Insert inside the existing banglacraft.org host block for the shared sandbox store.
+@rish_sslcommerz path /rish/api/payments/sslcommerz/ipn /rish/api/payments/sslcommerz/success/* /rish/api/payments/sslcommerz/fail/* /rish/api/payments/sslcommerz/cancel/*
+handle @rish_sslcommerz {
+	uri strip_prefix /rish
+	reverse_proxy rish-router:8080
+}

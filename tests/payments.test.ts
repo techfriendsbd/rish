@@ -33,6 +33,13 @@ describe("SSLCommerz Sandbox adapter", () => {
     expect(body.get("ipn_url")).toBe(`${config.origin}/api/payments/sslcommerz/ipn`);
     expect(body.get("multi_card_name")).toBeNull();
   });
+  it("supports a dedicated callback base on the shared sandbox domain", async () => {
+    const transport = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ status: "SUCCESS", sessionkey: "fixture-key", GatewayPageURL: "https://sandbox.sslcommerz.com/checkout/fixture" }));
+    await createSslcommerzAdapter({ ...config, callbackBase: "https://banglacraft.org/rish/api/payments/sslcommerz" }, transport).createSession(sessionInput);
+    const body = transport.mock.calls[0][1]?.body as URLSearchParams;
+    expect(body.get("ipn_url")).toBe("https://banglacraft.org/rish/api/payments/sslcommerz/ipn");
+    expect(body.get("cancel_url")).toBe(`https://banglacraft.org/rish/api/payments/sslcommerz/cancel/${sessionInput.callbackToken}`);
+  });
   it("rejects a response that redirects outside the sandbox", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ status: "SUCCESS", sessionkey: "fixture-key", GatewayPageURL: "https://sandbox.sslcommerz.com.example.invalid/" }));
     await expect(createSslcommerzAdapter(config, fetcher).createSession(sessionInput)).rejects.toThrow("Invalid sandbox checkout URL");
