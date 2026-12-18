@@ -306,7 +306,7 @@
   font: inherit;
 }
 
-.store-filter-form { display: grid; gap: .75rem; }
+.store-filter-form, .store-filter-fields { display: grid; gap: .75rem; }
 .store-filter-form label { display: grid; gap: .325rem; font-size: .875rem; }
 .store-filter-form :is(select, input:not([type="checkbox"])) { inline-size: 100%; font-size: 1rem; }
 .store-filter-price {
@@ -345,10 +345,16 @@
   overscroll-behavior: contain;
 }
 
+.store-filter-dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.store-filter-dialog .store-filter-form { grid-template-rows: minmax(0, 1fr) auto; min-block-size: 0; gap: 0; }
+.store-filter-dialog .store-filter-fields { overflow: auto; align-content: start; padding: .25rem; }
+
 .store-filter-dialog-header {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 1;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -359,8 +365,6 @@
 }
 
 .store-filter-dialog .store-filter-actions {
-  position: sticky;
-  inset-block-end: 0;
   padding-block: .625rem max(.625rem, env(safe-area-inset-bottom));
   background: var(--surface);
   border-block-start: 1px solid var(--line);

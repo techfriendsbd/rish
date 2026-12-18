@@ -56,6 +56,7 @@ for (const width of [360, 1440]) {
         const dialog = page.getByRole("dialog", { name: c.filters });
         await expect(dialog).toBeVisible();
         await expect(dialog.getByRole("checkbox", { name: c.verified })).toBeChecked();
+        await expect(dialog.getByRole("button", { name: c.apply })).toBeInViewport();
         await review(page, `${width}-${locale}-${theme}-filters`);
         await page.keyboard.press("Escape");
         await expect(filters).toBeFocused();
@@ -122,7 +123,7 @@ test("approved offer search, delivery filters, suggestions, recommendations and 
         await expect(card).toHaveCount(1);
         await expect(card.getByRole("link", { name: fixture.title })).toBeVisible();
         await expect(card.getByText(c.free, { exact: true })).toBeVisible();
-        await expect(card.getByText(c.official, { exact: false })).toBeVisible();
+        await expect(card.getByText(c.verifiedOfficial, { exact: true })).toBeVisible();
         await expect(card.locator(".store-product-alternate")).toContainText(locale === "en" ? "2,590" : "২,৫৯০");
         const expected = await card.innerText();
         await page.reload();

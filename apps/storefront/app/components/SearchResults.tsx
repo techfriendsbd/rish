@@ -32,64 +32,67 @@ function categoryOptions(categories: Result["categories"]) {
 function FilterForm({ path, query, result, locale }: SearchProps & { result: Result }) {
   const copy = storefrontCopy[locale];
   const number = (n: number) => formatNumber(n, locale);
+  const priceInput = (amount?: string) => amount ? formatNumber(Number(amount), locale, { useGrouping: false, maximumFractionDigits: 2 }) : "";
   return <form action={path} className="store-filter-form">
     {query.q && <input type="hidden" name="q" value={query.q} />}
     {query.sort && <input type="hidden" name="sort" value={query.sort} />}
-    <label>{copy.category}
-      <select name="category" defaultValue={query.category ?? ""}>
-        <option value="">{copy.allCategories}</option>
-        {query.category && !result.categories.some(category => category.slug === query.category) &&
-          <option value={query.category}>{query.category}</option>}
-        {categoryOptions(result.categories).map(({ category, depth }) => <option key={category.slug} value={category.slug}>
-          {`${"  ".repeat(Math.min(depth, 4))}${category.name[locale]} (${number(category.count)})`}
-        </option>)}
-      </select>
-    </label>
-    <label>{copy.brand}
-      <select name="brand" defaultValue={query.brand ?? ""}>
-        <option value="">{copy.allBrands}</option>
-        {query.brand && !result.brands.some(brand => brand.slug === query.brand) && <option value={query.brand}>{query.brand}</option>}
-        {result.brands.map(brand => <option key={brand.slug} value={brand.slug}>{brand.name}</option>)}
-      </select>
-    </label>
-    <fieldset className="store-filter-price">
-      <legend>{copy.price}</legend>
-      <label>{copy.min}<input name="min" inputMode="decimal" maxLength={11} defaultValue={query.min ?? ""} pattern="[0-9০-৯]{1,8}(\.[0-9০-৯]{1,2})?" /></label>
-      <label>{copy.max}<input name="max" inputMode="decimal" maxLength={11} defaultValue={query.max ?? ""} pattern="[0-9০-৯]{1,8}(\.[0-9০-৯]{1,2})?" /></label>
-    </fieldset>
-    <label>{copy.rating}
-      <select name="rating" defaultValue={query.rating ?? ""}>
-        <option value="">{copy.anyRating}</option>
-        {starFilters.map(rating => <option key={rating} value={rating}>{copy.starsUp(number(Number(rating)))}</option>)}
-      </select>
-    </label>
-    <label>{copy.area}
-      <select name="area" defaultValue={result.area}>
-        {result.areas.map(area => <option key={area.slug} value={area.slug}>{area.name[locale]}</option>)}
-      </select>
-    </label>
-    <label>{copy.delivery}
-      <select name="delivery" defaultValue={query.delivery ?? ""}>
-        <option value="">{copy.anyDelivery}</option>
-        {deliveryFilters.map(delivery => <option key={delivery} value={delivery}>{copy[delivery]}</option>)}
-      </select>
-    </label>
-    <label>{copy.shipFrom}
-      <select name="shipFrom" defaultValue={query.shipFrom ?? ""}>
-        <option value="">{copy.anyOrigin}</option>
-        {query.shipFrom && !result.origins.some(origin => origin.slug === query.shipFrom) && <option value={query.shipFrom}>{query.shipFrom}</option>}
-        {result.origins.map(origin => <option key={origin.slug} value={origin.slug}>{origin.name[locale]}</option>)}
-      </select>
-    </label>
-    <label className="store-checkbox">
-      <input type="checkbox" name="verified" value="1" defaultChecked={!!query.verified} />{copy.verified}
-    </label>
-    <label className="store-checkbox">
-      <input type="checkbox" name="official" value="1" defaultChecked={!!query.official} />{copy.official}
-    </label>
-    <label className="store-checkbox">
-      <input type="checkbox" name="cod" value="1" defaultChecked={!!query.cod} />{copy.cod}
-    </label>
+    <div className="store-filter-fields">
+      <label>{copy.category}
+        <select name="category" defaultValue={query.category ?? ""}>
+          <option value="">{copy.allCategories}</option>
+          {query.category && !result.categories.some(category => category.slug === query.category) &&
+            <option value={query.category}>{query.category}</option>}
+          {categoryOptions(result.categories).map(({ category, depth }) => <option key={category.slug} value={category.slug}>
+            {`${"  ".repeat(Math.min(depth, 4))}${category.name[locale]} (${number(category.count)})`}
+          </option>)}
+        </select>
+      </label>
+      <label>{copy.brand}
+        <select name="brand" defaultValue={query.brand ?? ""}>
+          <option value="">{copy.allBrands}</option>
+          {query.brand && !result.brands.some(brand => brand.slug === query.brand) && <option value={query.brand}>{query.brand}</option>}
+          {result.brands.map(brand => <option key={brand.slug} value={brand.slug}>{brand.name}</option>)}
+        </select>
+      </label>
+      <fieldset className="store-filter-price">
+        <legend>{copy.price}</legend>
+        <label>{copy.min}<input name="min" inputMode="decimal" maxLength={11} defaultValue={priceInput(query.min)} pattern="[0-9০-৯]{1,8}(\.[0-9০-৯]{1,2})?" /></label>
+        <label>{copy.max}<input name="max" inputMode="decimal" maxLength={11} defaultValue={priceInput(query.max)} pattern="[0-9০-৯]{1,8}(\.[0-9০-৯]{1,2})?" /></label>
+      </fieldset>
+      <label>{copy.rating}
+        <select name="rating" defaultValue={query.rating ?? ""}>
+          <option value="">{copy.anyRating}</option>
+          {starFilters.map(rating => <option key={rating} value={rating}>{copy.starsUp(number(Number(rating)))}</option>)}
+        </select>
+      </label>
+      <label>{copy.area}
+        <select name="area" defaultValue={result.area}>
+          {result.areas.map(area => <option key={area.slug} value={area.slug}>{area.name[locale]}</option>)}
+        </select>
+      </label>
+      <label>{copy.delivery}
+        <select name="delivery" defaultValue={query.delivery ?? ""}>
+          <option value="">{copy.anyDelivery}</option>
+          {deliveryFilters.map(delivery => <option key={delivery} value={delivery}>{copy[delivery]}</option>)}
+        </select>
+      </label>
+      <label>{copy.shipFrom}
+        <select name="shipFrom" defaultValue={query.shipFrom ?? ""}>
+          <option value="">{copy.anyOrigin}</option>
+          {query.shipFrom && !result.origins.some(origin => origin.slug === query.shipFrom) && <option value={query.shipFrom}>{query.shipFrom}</option>}
+          {result.origins.map(origin => <option key={origin.slug} value={origin.slug}>{origin.name[locale]}</option>)}
+        </select>
+      </label>
+      <label className="store-checkbox">
+        <input type="checkbox" name="verified" value="1" defaultChecked={!!query.verified} />{copy.verified}
+      </label>
+      <label className="store-checkbox">
+        <input type="checkbox" name="official" value="1" defaultChecked={!!query.official} />{copy.official}
+      </label>
+      <label className="store-checkbox">
+        <input type="checkbox" name="cod" value="1" defaultChecked={!!query.cod} />{copy.cod}
+      </label>
+    </div>
     <div className="store-filter-actions">
       <button className="store-primary" type="submit">{copy.apply}</button>
       {filterKeys.some(key => query[key]) && <Link className="store-text-link" href={searchHref(path, { q: query.q, sort: query.sort, area: query.area })}>{copy.reset}</Link>}
@@ -106,7 +109,7 @@ function filterLabel(key: FilterKey, query: SearchQuery, result: Result, locale:
     case "max": return `${copy.maxChip} ${formatTaka(poisha(query.max) ?? 0, locale)}`;
     case "rating": return copy.starsUp(formatNumber(Number(query.rating), locale));
     case "delivery": return query.delivery && copy[query.delivery];
-    case "shipFrom": return result.origins.find(origin => origin.slug === query.shipFrom)?.name[locale] ?? query.shipFrom;
+    case "shipFrom": return `${copy.shipFrom} · ${result.origins.find(origin => origin.slug === query.shipFrom)?.name[locale] ?? query.shipFrom}`;
     default: return copy[key];
   }
 }
@@ -163,7 +166,7 @@ export async function SearchResults({ locale, path, query }: SearchProps) {
       <aside className="store-filter-sidebar" aria-label={copy.filters}><h2>{copy.filters}</h2>{filterForm}</aside>
       <div className="store-results-body">
         <div className="store-results-toolbar">
-          <p role="status">{copy.productCount(formatNumber(result.total, locale))}</p>
+          <p role="status">{copy.productCount(formatNumber(result.total, locale), result.total)}</p>
           <div className="store-results-controls">
             <FilterDialog locale={locale} count={active.length ? formatNumber(active.length, locale) : ""}>{filterForm}</FilterDialog>
             <SortControl key={formKey} locale={locale} path={path} query={query} />

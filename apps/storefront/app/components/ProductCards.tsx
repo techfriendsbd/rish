@@ -27,8 +27,8 @@ export function ProductCards({ cards, locale, area, earlier = 0 }: {
         <p className="store-product-price">{formatTaka(card.pricePoisha, locale)}</p>
         <p className="store-product-vendor">{card.shop.name}</p>
         {(card.shop.verified || card.shop.official) && <p className="store-product-status">
-          <BadgeCheck size={15} aria-hidden />{card.shop.official ? copy.official : copy.verified}
-          {card.shop.official && card.shop.verified && <span className="visually-hidden"> · {copy.verified}</span>}
+          <BadgeCheck size={15} aria-hidden />{card.shop.official && card.shop.verified ? copy.verifiedOfficial :
+            card.shop.official ? copy.official : copy.verified}
         </p>}
         {card.rating !== null && <p className="store-product-status">
           <Star size={15} aria-hidden />{copy.ratingValue(formatNumber(card.rating / 100, locale, { maximumFractionDigits: 2 }), number(card.ratingCount))}
