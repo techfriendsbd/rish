@@ -113,7 +113,11 @@ for (const app of apps) {
   }
 }
 
-test("same-origin navigation shares preferences across the three apps", async ({ page }) => {
+test("same-origin navigation shares preferences across the three apps", async ({ page, baseURL }) => {
+  await page.context().addCookies([
+    { name: "rish_locale", value: "en", url: baseURL },
+    { name: "rish_theme", value: "day", url: baseURL }
+  ]);
   await page.goto("/");
   await page.getByRole("button", { name: "বাংলা", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "bn");
