@@ -167,6 +167,8 @@ These are draft marketplace rules. The fee amounts, durations, and payout schedu
 | UX-02 | All three apps support **Day** (light) and **Night** (dark) themes with a visible, accessible switch and shared semantic design tokens. | Switch themes independently of language and retain the selection after navigation and reload. Check contrast, visible focus, and feedback states in both themes. |
 | UX-03 | Use **Impeccable** and **Unslop** for every module's frontend work. Review rendered screens in English and Bangla with Day and Night themes at the applicable mobile and desktop sizes. | Record both reviews, their findings, and the fixes verified before release. Cover the states introduced or changed by the module, including errors and empty states. |
 
+The shared header uses the BanglaCraft Member Portal's selector pattern. The language button shows the other language as `বাংলা` or `EN`. The theme button shows a moon in Day and a sun in Night.
+
 ## Design and quality targets
 
 | Area | Draft launch target |
@@ -230,6 +232,7 @@ The package's build order is foundation and design tokens, storefront shell, acc
 
 | Date | Change |
 | --- | --- |
+| 2026-12-18 | Adopted the BanglaCraft Member Portal's language and theme controls across the Rish app shells. |
 | 2026-12-18 | Required English and Bangla, Day and Night themes, and Impeccable and Unslop reviews for frontend work across all three apps. |
 | 2026-12-18 | Selected SSLCommerz Sandbox for payment integration and defined email verification before the vendor profile and document uploads. |
 | 2026-12-18 | Adopted vendor terminology and named the app Vendor Portal. |

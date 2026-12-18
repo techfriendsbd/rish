@@ -106,20 +106,20 @@ a {
 }
 
 .masthead-inner {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem 2rem;
+  gap: .5rem .75rem;
   padding-block: 1rem;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
+  justify-self: start;
+  min-inline-size: 0;
   min-block-size: var(--control-size);
-  gap: .75rem;
+  gap: .5rem;
   color: var(--ink);
   text-decoration: none;
 }
@@ -128,6 +128,7 @@ a {
 .brand:active { color: var(--accent); }
 
 .wordmark {
+  flex: none;
   font: 750 2.125rem/1 var(--font-display);
   letter-spacing: -.04em;
 }
@@ -136,50 +137,27 @@ a {
 
 .brand-context {
   border-inline-start: 1px solid var(--control-line);
-  padding-inline-start: .75rem;
+  padding-inline-start: .5rem;
+  overflow-wrap: anywhere;
   color: var(--muted);
   font-size: .875rem;
   line-height: 1.5;
 }
 
-.preferences { width: fit-content; }
-
-.preference-form {
+.preferences {
   display: flex;
-  flex-wrap: wrap;
-  gap: .5rem .75rem;
-  align-items: flex-end;
+  align-items: center;
+  gap: .25rem;
 }
 
-.preference-group {
-  min-inline-size: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.preference-group legend {
-  margin-block-end: .25rem;
-  padding: 0;
-  color: var(--muted);
-  font-size: .875rem;
-  line-height: 1.5;
-}
-
-.preference-options {
-  display: flex;
-  align-items: stretch;
-  padding: .125rem;
-  border: 1px solid var(--control-line);
-  border-radius: .625rem;
-}
-
-.preference-options button {
+.preference-button {
+  display: inline-grid;
+  place-items: center;
   min-inline-size: var(--control-size);
   min-block-size: var(--control-size);
-  padding: .25rem .625rem;
+  padding-inline: .375rem;
   border: 0;
-  border-radius: .4375rem;
+  border-radius: .5rem;
   background: transparent;
   color: var(--ink);
   font-size: .875rem;
@@ -187,21 +165,17 @@ a {
   cursor: pointer;
 }
 
-.preference-options button:hover { background: var(--hover); }
-.preference-options button[aria-pressed="true"] {
-  background: var(--accent);
-  color: var(--on-accent);
-  font-weight: 600;
-}
-.preference-options button:active,
-.preference-options button[aria-pressed="true"]:hover { text-decoration: underline; }
-
-.preference-options button[aria-disabled="true"] { cursor: progress; }
+.preference-language { font-weight: 600; }
+.preference-button:hover { background: var(--hover); }
+.preference-button:active { color: var(--accent); }
+.preference-button[aria-disabled="true"] { cursor: progress; }
 
 .preference-error {
-  margin: .5rem 0 0;
+  grid-column: 1 / -1;
+  margin: 0;
   color: var(--danger);
   font-size: .875rem;
+  text-align: end;
 }
 
 .main { padding-block: 3rem; }

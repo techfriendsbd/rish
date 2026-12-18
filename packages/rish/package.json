@@ -9,6 +9,7 @@
     "./styles.css": "./src/shell.css"
   },
   "dependencies": {
+    "lucide-react": "1.83.0",
     "zod": "4.6.7"
   },
   "peerDependencies": {

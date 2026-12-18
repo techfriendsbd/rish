@@ -34,10 +34,8 @@ for (const app of apps) {
       const root = page.locator("html");
       const main = page.getByRole("main");
       const headline = page.getByRole("heading", { level: 1 });
-      const english = page.getByRole("button", { name: "English", exact: true });
-      const bangla = page.getByRole("button", { name: "বাংলা", exact: true });
-      const day = page.getByRole("button", { name: /^(Day|দিন)$/ });
-      const night = page.getByRole("button", { name: /^(Night|রাত)$/ });
+      const language = page.getByRole("button", { name: /^(বাংলা|EN)$/ });
+      const themeButton = page.getByRole("button", { name: /^(Use (Day|Night) theme|(দিন|রাত)ের থিম চালু করুন)$/ });
 
       await expect(root).toHaveAttribute("lang", process.env.RISH_DEFAULT_LOCALE ?? "en");
       await expect(root).toHaveAttribute("data-theme", process.env.RISH_DEFAULT_THEME ?? "day");
@@ -49,8 +47,6 @@ for (const app of apps) {
       await page.goto(`${app.path}?from=foundation`);
       const route = page.url();
       for (const [locale, theme] of [["en", "day"], ["en", "night"], ["bn", "night"], ["bn", "day"]] as const) {
-        const language = locale === "en" ? english : bangla;
-        const themeButton = theme === "day" ? day : night;
         if (await root.getAttribute("lang") !== locale) {
           const previousTheme = await root.getAttribute("data-theme");
           await language.focus();
@@ -62,14 +58,22 @@ for (const app of apps) {
         }
         if (await root.getAttribute("data-theme") !== theme) {
           await themeButton.focus();
+          await expect(themeButton).toHaveCSS("outline-style", "solid");
           await page.keyboard.press("Space");
           await expect(root).toHaveAttribute("data-theme", theme);
           await expect(themeButton).toBeFocused();
           await expect(root).toHaveAttribute("lang", locale);
         }
 
-        await expect(language).toHaveAttribute("aria-pressed", "true");
-        await expect(themeButton).toHaveAttribute("aria-pressed", "true");
+        await expect(language).toHaveAccessibleName(locale === "en" ? "বাংলা" : "EN");
+        await expect(language).toHaveAccessibleDescription(locale === "en" ? "Switch to Bangla" : "ইংরেজিতে বদলান");
+        const nextTheme = theme === "day" ? "night" : "day";
+        const themeLabels = {
+          en: { day: "Use Day theme", night: "Use Night theme" },
+          bn: { day: "দিনের থিম চালু করুন", night: "রাতের থিম চালু করুন" }
+        };
+        await expect(themeButton).toHaveAccessibleName(themeLabels[locale][nextTheme]);
+        await expect(themeButton.locator(theme === "day" ? ".lucide-moon" : ".lucide-sun")).toBeVisible();
         await expect(headline).toHaveText(app[locale]);
         await expect(page).toHaveURL(route);
         await page.reload();
@@ -83,7 +87,7 @@ for (const app of apps) {
             scrollWidth: document.documentElement.scrollWidth,
             innerWidth,
             banglaLoaded: document.fonts.check('16px "Noto Sans Bengali"', "বাংলা"),
-            targets: Array.from(document.querySelectorAll(".preference-options button"), element => {
+            targets: Array.from(document.querySelectorAll(".preferences button"), element => {
               const { width, height } = element.getBoundingClientRect();
               return Math.min(width, height);
             })
@@ -91,6 +95,7 @@ for (const app of apps) {
         });
         expect(sizes.scrollWidth).toBeLessThanOrEqual(sizes.innerWidth);
         expect(sizes.banglaLoaded).toBe(true);
+        expect(sizes.targets).toHaveLength(2);
         expect(Math.min(...sizes.targets)).toBeGreaterThanOrEqual(44);
 
         const scan = await new AxeBuilder({ page }).withTags([
@@ -112,7 +117,7 @@ test("same-origin navigation shares preferences across the three apps", async ({
   await page.goto("/");
   await page.getByRole("button", { name: "বাংলা", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "bn");
-  await page.getByRole("button", { name: "রাত", exact: true }).click();
+  await page.getByRole("button", { name: "রাতের থিম চালু করুন", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
   await page.getByRole("link", { name: "ভেন্ডর পোর্টালে যান" }).click();
   await expect(page).toHaveURL(/\/vendor$/);

@@ -6,10 +6,8 @@ export type AppId = keyof typeof english.apps;
 
 const english = {
   skip: "Skip to content",
-  language: "Language",
-  theme: "Theme",
-  day: "Day",
-  night: "Night",
+  switchLanguage: "Switch to Bangla",
+  switchTheme: { day: "Use Day theme", night: "Use Night theme" },
   saving: "Saving preference…",
   saveError: "Couldn’t save your preference. Try again.",
   siteNavigation: "Rish websites",
@@ -42,10 +40,8 @@ const english = {
 
 const bangla: typeof english = {
   skip: "মূল বিষয়বস্তুতে যান",
-  language: "ভাষা",
-  theme: "থিম",
-  day: "দিন",
-  night: "রাত",
+  switchLanguage: "ইংরেজিতে বদলান",
+  switchTheme: { day: "দিনের থিম চালু করুন", night: "রাতের থিম চালু করুন" },
   saving: "পছন্দ সংরক্ষণ হচ্ছে…",
   saveError: "পছন্দ সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।",
   siteNavigation: "রিশের ওয়েবসাইট",
