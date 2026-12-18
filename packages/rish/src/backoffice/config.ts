@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 export function backofficeKey() {
   const secret = process.env.RISH_BACKOFFICE_SECRET;
   return secret && Buffer.byteLength(secret) >= 32 ? new TextEncoder().encode(secret) : null;
@@ -15,4 +17,10 @@ export function backofficeOrigin() {
     // Invalid configuration fails closed.
   }
   return null;
+}
+
+// Each invitation navigates to a distinct document, even if a prior link is open.
+// The secret stays in the fragment and never reaches proxy request logs.
+export function activationLink(origin: URL, token: string) {
+  return `${origin.origin}/backoffice/activate?invitation=${randomUUID()}#${token}`;
 }

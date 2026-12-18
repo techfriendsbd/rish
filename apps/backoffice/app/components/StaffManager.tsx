@@ -161,13 +161,13 @@ export function StaffManager({ locale, staff }: { locale: Locale; staff: StaffVi
       <button className={`auth-button ${creating ? "bo-button-secondary" : "auth-button-primary"}`} type="button"
         aria-expanded={creating} onClick={() => setCreating(open => !open)}>{creating ? copy.closeInvite : copy.createTitle}</button>
     </div>
-  <div className={creating ? "bo-staff-grid" : "bo-directory-only"}>
-    {creating && <CreateStaff locale={locale} />}
-    <section aria-labelledby="directory-title">
-      <h2 id="directory-title">{copy.directory}</h2>
-      {staff.length ? <ul className="bo-directory">{staff.map(row => <StaffRow key={row.accountId} locale={locale} staff={row} />)}</ul>
-        : <p className="bo-muted">{copy.noStaff}</p>}
-    </section>
-  </div>
+    <div className={creating ? "bo-staff-grid" : "bo-directory-only"}>
+      {creating && <CreateStaff locale={locale} />}
+      <section aria-labelledby="directory-title">
+        <h2 id="directory-title">{copy.directory}</h2>
+        {staff.length ? <ul className="bo-directory">{staff.map(row => <StaffRow key={row.accountId} locale={locale} staff={row} />)}</ul>
+          : <p className="bo-muted">{copy.noStaff}</p>}
+      </section>
+    </div>
   </>;
 }

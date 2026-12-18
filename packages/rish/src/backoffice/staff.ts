@@ -1,6 +1,6 @@
 import { deliverEmailNotice, emailDeliveryMode } from "../auth/email-delivery";
 import type { Locale } from "../i18n";
-import { backofficeOrigin } from "./config";
+import { activationLink, backofficeOrigin } from "./config";
 import { staffView, markInvitationSent, createStaff, changeStaff } from "./staff-store";
 
 export { listStaff, listStaffAudit, auditPageSize } from "./staff-store";
@@ -11,7 +11,7 @@ export async function invitationResult(result: Awaited<ReturnType<typeof createS
   const origin = backofficeOrigin();
   const mode = emailDeliveryMode();
   if (!mode || !origin) return { staff, delivery: "failed" as const };
-  const link = `${origin.origin}/backoffice/activate#${result.token}`;
+  const link = activationLink(origin, result.token);
   if (mode === "development") return { staff, delivery: "development" as const, developmentLink: link };
   const notice = locale === "bn" ? {
     subject: "রিশ ব্যাকঅফিসে আমন্ত্রণ",

@@ -1,4 +1,4 @@
-import { backofficeOrigin } from "./config.ts";
+import { activationLink, backofficeOrigin } from "./config.ts";
 import { bootstrapSuperadmin } from "./staff-store.ts";
 import { StaffError } from "./contracts.ts";
 
@@ -10,7 +10,7 @@ if (!origin || (args.length && (args.length !== 1 || args[0] !== "--recover"))) 
 }
 try {
   const { token, row } = await bootstrapSuperadmin(args[0] === "--recover");
-  console.log(`Private, single-use invitation for ${row.email} (24 hours):\n${origin.origin}/backoffice/activate#${token}`);
+  console.log(`Private, single-use invitation for ${row.email} (24 hours):\n${activationLink(origin, token)}`);
 } catch (error) {
   console.error(error instanceof StaffError && error.code === "conflict"
     ? "The designated account already exists. Use --recover only for deliberate access recovery."

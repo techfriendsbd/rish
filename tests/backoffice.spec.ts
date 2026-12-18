@@ -26,6 +26,7 @@ async function virtualPasskey(context: BrowserContext, page: Page) {
 
 async function activate(page: Page, link: string) {
   await page.goto(link);
+  await expect(page).toHaveURL(link);
   await page.getByRole("button", { name: staffCopy.en.enroll }).click();
   await expect(page).toHaveURL(/\/backoffice$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(staffCopy.en.account);
@@ -52,7 +53,7 @@ async function inviteLink(page: Page, email: string, previous?: string, containe
     const { messages } = await (await fetch(`${inbox}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`)).json();
     for (const message of messages ?? []) {
       const letter = await (await fetch(`${inbox}/api/v1/message/${message.ID}`)).json();
-      const link = String(letter.Text ?? "").match(/https?:\/\/[^\s]+\/backoffice\/activate#[A-Za-z0-9_-]{43}/)?.[0];
+      const link = String(letter.Text ?? "").match(/https?:\/\/[^\s]+\/backoffice\/activate(?:\?[^\s#]+)?#[A-Za-z0-9_-]{43}/)?.[0];
       if (link && link !== previous) { found = link; return true; }
     }
     return false;
@@ -62,6 +63,7 @@ async function inviteLink(page: Page, email: string, previous?: string, containe
 
 async function matrix(page: Page, name: string, baseURL: string, exercise?: (locale: "en" | "bn") => Promise<void>) {
   if (!reviewDir) return;
+  const route = page.url();
   await mkdir(reviewDir, { recursive: true });
   for (const width of [360, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -72,6 +74,7 @@ async function matrix(page: Page, name: string, baseURL: string, exercise?: (loc
           { name: "rish_theme", value: theme, url: baseURL }
         ]);
         await page.reload();
+        await expect(page).toHaveURL(route);
         await expect(page.locator("html")).toHaveAttribute("lang", locale);
         await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
         await exercise?.(locale);
