@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigint, check, index, integer, jsonb, pgSchema, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { bigint, check, index, integer, jsonb, pgSchema, primaryKey, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { accounts } from "./identity-schema.ts";
 import { offers } from "./catalog-schema.ts";
 import { shops } from "./vendor-schema.ts";
@@ -27,6 +27,8 @@ export const checkoutQuotes = orderSchema.table("quotes", {
 }, table => [index().on(table.expiresAt)]);
 
 export const orderStatus = orderSchema.enum("order_status", ["pending_payment", "placed", "payment_expired"]);
+export const parcelState = orderSchema.enum("parcel_state", ["awaiting_confirmation", "confirmed", "packed", "shipped", "delivered", "cancelled", "return_requested", "return_approved", "return_declined", "returned"]);
+export type ParcelState = (typeof parcelState.enumValues)[number];
 export const orders = orderSchema.table("orders", {
   id: uuid().defaultRandom().primaryKey(),
   quoteId: uuid("quote_id").notNull().unique(),
@@ -40,6 +42,7 @@ export const orders = orderSchema.table("orders", {
   vouchers: jsonb().$type<string[]>().notNull(),
   amounts: jsonb().$type<ParcelAmounts>().notNull(),
   totalPoisha: amount("total_poisha").notNull(),
+  locale: text().$type<"en" | "bn">().notNull().default("en"),
   currency: text().notNull().default("BDT"),
   holdExpiresAt: time("hold_expires_at"),
   createdAt: time("created_at").defaultNow().notNull()
@@ -56,7 +59,14 @@ export const subOrders = orderSchema.table("sub_orders", {
   lines: jsonb().$type<OrderLine[]>().notNull(),
   amounts: jsonb().$type<ParcelAmounts>().notNull(),
   totalPoisha: amount("total_poisha").notNull(),
-  deliveryDates: jsonb("delivery_dates").$type<DeliveryDates>().notNull()
+  deliveryDates: jsonb("delivery_dates").$type<DeliveryDates>().notNull(),
+  fulfillmentState: parcelState("fulfillment_state").notNull().default("awaiting_confirmation"),
+  tracking: jsonb().$type<{ courier: string; number: string; url?: string; labelUrl?: string; adapter: string }>(),
+  shippedAt: time("shipped_at"),
+  deliveredAt: time("delivered_at"),
+  returnWindowDays: integer("return_window_days").notNull().default(7),
+  exception: text(),
+  changedAt: time("changed_at")
 }, table => [index().on(table.orderId), index().on(table.shopId), check("parcel_total_nonnegative", sql`${table.totalPoisha} >= 0`)]);
 
 export const reservationStatus = orderSchema.enum("reservation_status", ["held", "committed", "released"]);
@@ -98,3 +108,78 @@ export const paymentExceptions = orderSchema.table("payment_exceptions", {
   observation: jsonb().$type<{ status?: string; amountPoisha?: number | null; currency?: string; reference?: string; bankTransactionId?: string }>().notNull(),
   createdAt: time("created_at").defaultNow().notNull()
 }, table => [index().on(table.attemptId)]);
+
+
+export const orderAccess = orderSchema.table("order_access", {
+  orderId: uuid("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
+  ownerKey: text("owner_key").notNull(),
+  createdAt: time("created_at").notNull().defaultNow()
+}, table => [primaryKey({ columns: [table.orderId, table.ownerKey] }), index().on(table.ownerKey)]);
+
+// Immutable parcel transitions also form the finance consumer's event stream.
+export const parcelEvents = orderSchema.table("parcel_events", {
+  id: uuid().defaultRandom().primaryKey(),
+  parcelId: uuid("parcel_id").notNull().references(() => subOrders.id, { onDelete: "cascade" }),
+  orderId: uuid("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
+  shopId: uuid("shop_id").notNull().references(() => shops.id),
+  kind: text().notNull(),
+  before: parcelState("before").notNull(),
+  after: parcelState("after").notNull(),
+  actorType: text("actor_type").notNull(),
+  actorId: text("actor_id").notNull(),
+  reason: text(),
+  amountPoisha: amount("amount_poisha"),
+  createdAt: time("created_at").notNull().defaultNow()
+}, table => [index().on(table.parcelId, table.createdAt), index().on(table.createdAt, table.id)]);
+
+export const parcelRefunds = orderSchema.table("parcel_refunds", {
+  parcelId: uuid("parcel_id").primaryKey().references(() => subOrders.id, { onDelete: "cascade" }),
+  amountPoisha: amount("amount_poisha").notNull(),
+  method: text().notNull(),
+  status: text().$type<"pending" | "approved" | "recorded">().notNull().default("pending"),
+  reference: text(),
+  createdAt: time("created_at").notNull().defaultNow(),
+  updatedAt: time("updated_at").notNull().defaultNow()
+}, table => [check("refund_nonnegative", sql`${table.amountPoisha} >= 0`)]);
+
+export const purchaseReviews = orderSchema.table("purchase_reviews", {
+  parcelId: uuid("parcel_id").notNull().references(() => subOrders.id, { onDelete: "cascade" }),
+  offerId: uuid("offer_id").notNull(),
+  productId: uuid("product_id").notNull(),
+  shopId: uuid("shop_id").notNull(),
+  rating: smallint().notNull(),
+  body: text().notNull(),
+  createdAt: time("created_at").notNull().defaultNow()
+}, table => [primaryKey({ columns: [table.parcelId, table.offerId] }), index().on(table.productId),
+  check("review_rating", sql`${table.rating} between 1 and 5`)]);
+
+export const supportCases = orderSchema.table("support_cases", {
+  id: uuid().defaultRandom().primaryKey(),
+  orderId: uuid("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
+  parcelId: uuid("parcel_id").references(() => subOrders.id, { onDelete: "cascade" }),
+  subject: text().notNull(),
+  status: text().$type<"open" | "resolved">().notNull().default("open"),
+  ownerId: uuid("owner_id"),
+  createdAt: time("created_at").notNull().defaultNow(),
+  updatedAt: time("updated_at").notNull().defaultNow()
+}, table => [index().on(table.orderId), index().on(table.ownerId)]);
+
+export const supportEvents = orderSchema.table("support_events", {
+  id: uuid().defaultRandom().primaryKey(),
+  caseId: uuid("case_id").notNull().references(() => supportCases.id, { onDelete: "cascade" }),
+  actorId: uuid("actor_id").notNull(),
+  actorLabel: text("actor_label").notNull(),
+  kind: text().notNull(),
+  note: text().notNull(),
+  createdAt: time("created_at").notNull().defaultNow()
+}, table => [index().on(table.caseId, table.createdAt)]);
+
+export const fulfillmentNotices = orderSchema.table("fulfillment_notices", {
+  eventId: uuid("event_id").primaryKey().references(() => parcelEvents.id, { onDelete: "cascade" }),
+  phone: text().notNull(),
+  locale: text().$type<"en" | "bn">().notNull(),
+  message: text().notNull(),
+  sentAt: time("sent_at"),
+  attempts: integer().notNull().default(0),
+  nextAttemptAt: time("next_attempt_at").notNull().defaultNow()
+}, table => [index().on(table.nextAttemptAt).where(sql`${table.sentAt} is null`)]);

@@ -1,5 +1,6 @@
-import { eq, inArray } from "drizzle-orm";
+import { desc, eq, inArray } from "drizzle-orm";
 import { getDatabase } from "@rish/db";
+import { purchaseReviews } from "@rish/db/order-schema";
 import { productDiscovery, shopPerformance } from "@rish/db/storefront-schema";
 import { publicCatalog } from "../catalog/service";
 import { getPricingSettings } from "../cart/settings";
@@ -17,9 +18,10 @@ export async function readProductDetail(productId: string, requestedArea?: strin
   const db = getDatabase();
   const settings = getPricingSettings();
   const area = requestedArea && Object.hasOwn(settings.areas, requestedArea) ? requestedArea : settings.defaultArea;
-  const [ratings, performance] = await Promise.all([
+  const [ratings, performance, reviews] = await Promise.all([
     db.select().from(productDiscovery).where(eq(productDiscovery.productId, productId)),
-    db.select().from(shopPerformance).where(inArray(shopPerformance.shopId, [...new Set(rows.map(row => row.shop.id))]))
+    db.select().from(shopPerformance).where(inArray(shopPerformance.shopId, [...new Set(rows.map(row => row.shop.id))])),
+    db.select({ rating: purchaseReviews.rating, body: purchaseReviews.body, createdAt: purchaseReviews.createdAt }).from(purchaseReviews).where(eq(purchaseReviews.productId, productId)).orderBy(desc(purchaseReviews.createdAt)).limit(30)
   ]);
   const byShop = new Map(performance.map(row => [row.shopId, row]));
   const offers = rankOffers(rows.map(row => {
@@ -38,7 +40,7 @@ export async function readProductDetail(productId: string, requestedArea?: strin
   }), getRankingWeights());
   return { product: rows[0].product, brand: rows[0].brand, category: rows[0].category, offers,
     defaultOfferId: offers[0].offer.id, rating: ratings[0]?.ratingHundredths ?? null, ratingCount: ratings[0]?.ratingCount ?? 0,
-    area, areas: Object.entries(settings.areas).map(([id, value]) => ({ id, label: value.label })) };
+    reviews, area, areas: Object.entries(settings.areas).map(([id, value]) => ({ id, label: value.label })) };
 }
 
 export type ProductDetailData = NonNullable<Awaited<ReturnType<typeof readProductDetail>>>;

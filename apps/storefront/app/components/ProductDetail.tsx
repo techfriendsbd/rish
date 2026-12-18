@@ -151,6 +151,8 @@ export function ProductDetail({ detail, locale }: { detail: ProductDetailData; l
     </section>
     <section className="detail-section"><h2>{c.reviews}</h2>
       {detail.rating === null ? <p>{c.noReviews}</p> : <p>{formatNumber(detail.rating / 100, locale, { maximumFractionDigits: 2 })}/{number(5)} · {number(detail.ratingCount)}</p>}
+      {detail.reviews.length > 0 && <ul className="fulfillment-list">{detail.reviews.map((review, index) => <li key={index}><div>
+        <strong>{number(review.rating)}/{number(5)} · {c.reviews}</strong><p>{review.body}</p></div></li>)}</ul>}
     </section>
   </article>;
 }

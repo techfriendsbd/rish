@@ -51,7 +51,13 @@
     "./checkout/geography": "./src/checkout/geography.ts",
     "./checkout/copy": "./src/checkout/copy.ts",
     "./payments": "./src/payments/service.ts",
-    "./payments/sslcommerz": "./src/payments/sslcommerz.ts"
+    "./payments/sslcommerz": "./src/payments/sslcommerz.ts",
+    "./fulfillment": "./src/fulfillment/service.ts",
+    "./fulfillment/contracts": "./src/fulfillment/contracts.ts",
+    "./fulfillment/copy": "./src/fulfillment/copy.ts",
+    "./fulfillment/recovery": "./src/fulfillment/recovery.ts",
+    "./fulfillment/ui": "./src/fulfillment/ui.tsx",
+    "./fulfillment/styles.css": "./src/fulfillment/fulfillment.css"
   },
   "dependencies": {
     "@rish/db": "workspace:*",

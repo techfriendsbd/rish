@@ -3,11 +3,12 @@ import type { Locale } from "@rish/core/i18n";
 import { allows, type StaffAccess } from "@rish/core/backoffice/contracts";
 import { catalogCopy } from "@rish/core/catalog/copy";
 import { vendorCopy } from "@rish/core/vendor/copy";
+import { fulfillmentCopy } from "@rish/core/fulfillment/copy";
 import { staffCopy } from "./copy";
 import { SignOutButton } from "./SignOutButton";
 
 export function AccessFrame({ locale, principal, current, children }: {
-  locale: Locale; principal: StaffAccess; current: "account" | "staff" | "audit" | "applications" | "vendors" | "catalog"; children: ReactNode;
+  locale: Locale; principal: StaffAccess; current: "account" | "staff" | "audit" | "applications" | "vendors" | "catalog" | "orders"; children: ReactNode;
 }) {
   const copy = staffCopy[locale];
 
@@ -20,6 +21,7 @@ export function AccessFrame({ locale, principal, current, children }: {
           <a href="/backoffice/vendors" aria-current={current === "vendors" ? "page" : undefined}>{vendorCopy[locale].directory}</a>
         </>}
         {allows(principal, "catalog.read") && <a href="/backoffice/catalog" aria-current={current === "catalog" ? "page" : undefined}>{catalogCopy[locale].catalog}</a>}
+        {allows(principal, "orders.read") && <a href="/backoffice/orders" aria-current={current === "orders" ? "page" : undefined}>{fulfillmentCopy[locale].orders}</a>}
         {principal.superadmin && <>
           <a href="/backoffice/staff" aria-current={current === "staff" ? "page" : undefined}>{copy.staff}</a>
           <a href="/backoffice/audit" aria-current={current === "audit" ? "page" : undefined}>{copy.audit}</a>

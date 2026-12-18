@@ -13,7 +13,9 @@ import { checkoutRequestSchema, quoteLifetimeMs, holdLifetimeMs, type CheckoutRe
 import { districtId } from "./geography";
 import { onlineAmountAllowed, paymentGatewayAvailable } from "../payments/sslcommerz";
 
-const ownerKey = (owner: CartOwner) => "accountId" in owner ? "account:" + owner.accountId : "guest:" + owner.guest.id;
+import { ownerKey, buyerOrderCondition } from "../fulfillment/access";
+import { returnWindowDays } from "../fulfillment/contracts";
+import type { Locale } from "../i18n";
 const cartCondition = (owner: CartOwner) => "accountId" in owner ? eq(carts.accountId, owner.accountId) : eq(carts.guestId, owner.guest.id);
 
 type Reader = IdentityTransaction | ReturnType<typeof getDatabase>;
@@ -138,7 +140,7 @@ export type PlacementResult =
   | { error: "missing" | "invalid" }
   | { error: "changed" | "expired" | "unavailable"; quote: CheckoutQuote };
 
-export async function placeCheckout(owner: CartOwner, quoteId: string): Promise<PlacementResult> {
+export async function placeCheckout(owner: CartOwner, quoteId: string, locale: Locale = "en"): Promise<PlacementResult> {
   return getDatabase().transaction(async tx => {
     // Same transaction lock as catalog edits, moderation and the expiry function.
     // The owner/cart lock also serializes cart edits and sign-in merges.
@@ -165,7 +167,7 @@ export async function placeCheckout(owner: CartOwner, quoteId: string): Promise<
     const [order] = await tx.insert(orders).values({
       quoteId, ownerKey: key, accountId: "accountId" in owner ? owner.accountId : null, source: request.source.intent,
       address: request.address, speed: request.speed, paymentMethod: request.payment, vouchers: view.pricing.input.vouchers,
-      status, totalPoisha, amounts: parcelAmounts(view.pricing), holdExpiresAt, createdAt: now
+      status, locale, totalPoisha, amounts: parcelAmounts(view.pricing), holdExpiresAt, createdAt: now
     }).returning({ id: orders.id });
 
     for (const parcel of view.parcels) {
@@ -173,7 +175,7 @@ export async function placeCheckout(owner: CartOwner, quoteId: string): Promise<
         ({ offerId, productId, variantId, name, variant, shopId, shopName, quantity, pricePoisha }));
       await tx.insert(subOrders).values({
         orderId: order.id, shopId: parcel.shopId, shopName: parcel.shopName, address: request.address, status,
-        lines, amounts: parcelAmounts(parcel), totalPoisha: parcel.totalPoisha!, deliveryDates: parcel.dates!
+        lines, returnWindowDays: returnWindowDays(), amounts: parcelAmounts(parcel), totalPoisha: parcel.totalPoisha!, deliveryDates: parcel.dates!
       });
     }
     for (const line of view.lines) {
@@ -198,7 +200,7 @@ export async function placeCheckout(owner: CartOwner, quoteId: string): Promise<
 export async function readOrder(owner: CartOwner, id: string) {
   await getDatabase().execute(sql`select rish_order.expire_holds()`);
   return getDatabase().transaction(async tx => {
-    const [order] = await tx.select().from(orders).where(and(eq(orders.id, id), eq(orders.ownerKey, ownerKey(owner))));
+    const [order] = await tx.select().from(orders).where(and(eq(orders.id, id), buyerOrderCondition(owner)));
     if (!order) return null;
     const parcels = await tx.select().from(subOrders).where(eq(subOrders.orderId, id)).orderBy(subOrders.shopId);
     const attempts = await tx.select().from(paymentAttempts).where(eq(paymentAttempts.orderId, id));

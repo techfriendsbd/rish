@@ -43,7 +43,7 @@ if ! "${compose[@]}" up -d --wait --wait-timeout 120; then
     if docker image inspect "rish-mail:$previous" >/dev/null 2>&1; then
       export RISH_MAIL_IMAGE="rish-mail:$previous"
     fi
-    RISH_ORDER_HOLDS_IMAGE="$RISH_IMAGE" RISH_IMAGE="rish:$previous" "${compose[@]}" up -d --wait --wait-timeout 120
+    RISH_ORDER_HOLDS_IMAGE="$RISH_IMAGE" RISH_FULFILLMENT_NOTICES_IMAGE="$RISH_IMAGE" RISH_IMAGE="rish:$previous" "${compose[@]}" up -d --wait --wait-timeout 120
   fi
   exit 1
 fi

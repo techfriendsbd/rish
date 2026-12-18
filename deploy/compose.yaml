@@ -57,6 +57,17 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+  fulfillment-notices:
+    image: ${RISH_FULFILLMENT_NOTICES_IMAGE:-${RISH_IMAGE:?Set RISH_IMAGE to the tested release image}}
+    restart: unless-stopped
+    command: ["node", "packages/rish/src/fulfillment/notification-worker.ts"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set the production DATABASE_URL}
+      RISH_FULFILLMENT_SMS_URL: ${RISH_FULFILLMENT_SMS_URL:-}
+      RISH_FULFILLMENT_SMS_TOKEN: ${RISH_FULFILLMENT_SMS_TOKEN:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
   storefront:
     <<: *app
     command: ["pnpm", "--filter", "@rish/storefront", "start"]
@@ -65,6 +76,7 @@ services:
       RISH_AUTH_ORIGIN: ${RISH_AUTH_ORIGIN:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      RISH_RETURN_WINDOW_DAYS: ${RISH_RETURN_WINDOW_DAYS:-7}
       RISH_PRICING_SETTINGS: ${RISH_PRICING_SETTINGS:-}
       RISH_SSLCOMMERZ_STORE_ID: ${RISH_SSLCOMMERZ_STORE_ID:-}
       RISH_SSLCOMMERZ_STORE_PASSWORD: ${RISH_SSLCOMMERZ_STORE_PASSWORD:-}

@@ -169,6 +169,14 @@ test("sandbox fixture hosted checkout, callbacks, reconciliation and retry", asy
     expect((await db`select status from rish_order.stock_reservations where order_id = ${third.orderId}`)[0].status).toBe("committed");
     expect((await (await page.request.get("/api/cart")).json()).count).toBe(1);
     await matrix(third.orderId, "paymentSuccess");
+    // A paid parcel can be cancelled before handoff. Payment confirmation is
+    // retained and the original parcel allocation becomes a pending refund.
+    const [paidParcel] = await db`select id, total_poisha from rish_order.sub_orders where order_id = ${third.orderId}`;
+    expect((await post(page.request, origin, "/api/orders/parcels/" + paidParcel.id, { action: "cancel", reason: "Designated paid cancellation" })).ok()).toBe(true);
+    const [refund] = await db`select status, amount_poisha from rish_order.parcel_refunds where parcel_id = ${paidParcel.id}`;
+    expect(refund.status).toBe("pending");
+    expect(Number(refund.amount_poisha)).toBe(Number(paidParcel.total_poisha));
+    expect(await status(third.orderId)).toBe("paid");
     const fourth = await freshOrder();
     const ipnOnly = validated(fourth);
     expect((await callback(fourth, "ipn", ipnOnly)).ok()).toBe(true);

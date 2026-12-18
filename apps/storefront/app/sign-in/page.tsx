@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { fulfillmentCopy } from "@rish/core/fulfillment/copy";
 import { getCart } from "@rish/core/cart/service";
 import { cartCopy } from "@rish/core/cart/copy";
 import { getAppSession } from "@rish/core/auth";
@@ -15,14 +16,16 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
   if (session) {
     const { mergeNotice } = await getCart({ accountId: session.accountId });
     return <AccountScreen locale={locale} email={session.email} signOut={signOutCustomer}>
+      <Link className="auth-link" href="/orders">{fulfillmentCopy[locale].orders}</Link>
       {mergeNotice.length > 0 && <Link className="auth-link" href="/cart">{cartCopy[locale].reviewMerge}</Link>}
     </AccountScreen>;
   }
 
   return (
-    <VerificationScreen locale={locale} send={sendCustomerCode} verify={verifyCustomerCode}
+    <div><VerificationScreen locale={locale} send={sendCustomerCode} verify={verifyCustomerCode}
       change={changeCustomerEmail} pending={await pendingEmail("customer")} delivery={emailDeliveryMode()}
       google={googleEnabled() ? startGoogle : undefined} guest={continueAsGuest}
       notice={notices.find(notice => notice === query.notice)} />
+      <p className="fulfillment-recovery"><Link href="/orders">{fulfillmentCopy[locale].orders} · {fulfillmentCopy[locale].recover}</Link></p></div>
   );
 }

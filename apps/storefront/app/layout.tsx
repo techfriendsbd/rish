@@ -12,6 +12,7 @@ import { getPreferences } from "@rish/core/server-preferences";
 import type { ReactNode } from "react";
 import { AppShell, shellMetadata, shellViewport } from "@rish/core/shell";
 import "@rish/core/styles.css";
+import "@rish/core/fulfillment/styles.css";
 import "@rish/core/catalog/styles.css";
 import "@rish/core/vendor/styles.css";
 import "@rish/core/auth/styles.css";

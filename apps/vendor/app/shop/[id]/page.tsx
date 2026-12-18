@@ -6,6 +6,7 @@ import { VendorError } from "@rish/core/vendor/contracts";
 import { uuidSchema } from "@rish/core/vendor/http";
 import { vendorCopy } from "@rish/core/vendor/copy";
 import { catalogCopy } from "@rish/core/catalog/copy";
+import { fulfillmentCopy } from "@rish/core/fulfillment/copy";
 import { ShopForm } from "../../components/ShopForm";
 
 export default async function Shop({ params }: PageProps<"/shop/[id]">) {
@@ -19,6 +20,6 @@ export default async function Shop({ params }: PageProps<"/shop/[id]">) {
   return <section className="vendor-page">
     <a className="auth-link" href="/vendor/become-a-vendor">{copy.backToApplication}</a>
     <div className="vendor-header"><div><h1>{copy.shop}</h1>{shop && <p>{shop.name} · {copy.verified}{shop.official && " · " + copy.official}</p>}</div></div>
-    {shop ? <><a className="auth-link" href={"/vendor/shop/" + shop.id + "/listings"}>{catalogCopy[locale].listings}</a><ShopForm locale={locale} shop={shop} /></> : <p>{copy.unavailableShop}</p>}
+    {shop ? <><a className="auth-link" href={"/vendor/shop/" + shop.id + "/listings"}>{catalogCopy[locale].listings}</a> <a className="auth-link" href={"/vendor/shop/" + shop.id + "/orders"}>{fulfillmentCopy[locale].orders}</a><ShopForm locale={locale} shop={shop} /></> : <p>{copy.unavailableShop}</p>}
   </section>;
 }
