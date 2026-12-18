@@ -27,6 +27,7 @@ async function capture(page: Page, filename: string) {
 test("ranked product selection, searchable specification provenance and isolated checkout intent", async ({ page, baseURL }) => {
   test.skip(!isolated && !live, "Requires isolated or designated product detail fixture.");
   test.setTimeout(240_000);
+  page.setDefaultTimeout(12_000);
   const fixture = live ? JSON.parse(await readFile(live, "utf8")) as Awaited<ReturnType<typeof createDetailFixture>> : await createDetailFixture();
   const route = "/catalog/" + fixture.productId;
   try {

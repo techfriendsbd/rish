@@ -115,7 +115,7 @@ export function ProductDetail({ detail, locale }: { detail: ProductDetailData; l
         </div>
         {selected.offer.available && <div className="detail-delivery">
           <h2><Truck size={20} aria-hidden /> {c.delivery}</h2>
-          <label>{c.area}<select value={detail.area} onChange={event => changeArea(event.target.value)}>
+          <label>{c.area}<select aria-label={c.area} value={detail.area} onChange={event => changeArea(event.target.value)}>
             {detail.areas.map(area => <option key={area.id} value={area.id}>{area.label[locale]}</option>)}
           </select></label>
           <Delivery row={selected} locale={locale} />

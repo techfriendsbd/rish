@@ -86,6 +86,7 @@
 }
 
 .store-nav a {
+  position: relative;
   display: grid;
   justify-items: center;
   align-content: center;
@@ -108,7 +109,7 @@
 .store-nav-icon { position: relative; display: inline-flex; }
 .store-nav-count {
   position: absolute;
-  inset: -.3rem auto auto .95rem;
+  inset: .125rem auto auto calc(50% + .3rem);
   min-inline-size: 1.05rem;
   padding: .1rem .2rem;
   border-radius: 1rem;

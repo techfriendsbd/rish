@@ -19,11 +19,10 @@ export function StorefrontNav({ locale, count }: { locale: Locale; count: number
   ];
   return <nav className="store-nav" aria-label={copy.navigation}>
     {links.map(({ href, label, Icon, active }) => <Link key={href} href={href}
-      aria-current={active ? "page" : undefined} aria-label={href === "/cart" && count !== null ? cartLabels(locale).cartCount(count) : undefined}>
-      <span className="store-nav-icon"><Icon size={20} aria-hidden />
-        {href === "/cart" && !!count && <span className="store-nav-count" aria-hidden>{cartLabels(locale).number(Math.min(count, 99))}{count > 99 && "+"}</span>}
-      </span>
+      aria-current={active ? "page" : undefined} aria-label={href === "/cart" && count !== null ? (count > 99 ? `${label} ${cartLabels(locale).number(99)}+ · ${cartLabels(locale).cartCount(count)}` : cartLabels(locale).cartCount(count)) : undefined}>
+      <span className="store-nav-icon"><Icon size={20} aria-hidden /></span>
       <span>{label}</span>
+      {href === "/cart" && !!count && <span className="store-nav-count" aria-hidden>{cartLabels(locale).number(Math.min(count, 99))}{count > 99 && "+"}</span>}
     </Link>)}
   </nav>;
 }
