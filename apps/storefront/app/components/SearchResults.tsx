@@ -95,7 +95,7 @@ function FilterForm({ path, query, result, locale }: SearchProps & { result: Res
     </div>
     <div className="store-filter-actions">
       <button className="store-primary" type="submit">{copy.apply}</button>
-      {filterKeys.some(key => query[key]) && <Link className="store-text-link" href={searchHref(path, { q: query.q, sort: query.sort, area: query.area })}>{copy.reset}</Link>}
+      {filterKeys.some(key => query[key]) && <Link className="store-text-link" prefetch={false} href={searchHref(path, { q: query.q, sort: query.sort, area: query.area })}>{copy.reset}</Link>}
     </div>
   </form>;
 }
@@ -123,12 +123,12 @@ function Pagination({ locale, path, query, result }: SearchProps & { result: Res
   const href = (target: number, from?: number) => searchHref(path, { ...query, page: String(target), from: from && from !== target ? String(from) : undefined });
   return <>
     <nav className="store-pagination" aria-label={copy.pagination}>
-      {page > 1 && <Link href={href(page - 1)} aria-label={copy.previous}><ArrowLeft size={18} aria-hidden /></Link>}
+      {page > 1 && <Link prefetch={false} href={href(page - 1)} aria-label={copy.previous}><ArrowLeft size={18} aria-hidden /></Link>}
       {[...indices].sort((a, b) => a - b).map((index, i, ordered) => <span key={index}>
         {index - (ordered[i - 1] ?? index) > 1 && <span className="store-page-gap" aria-hidden>…</span>}
-        <Link href={href(index)} aria-current={page === index ? "page" : undefined} aria-label={copy.page(number(index))}>{number(index)}</Link>
+        <Link prefetch={false} href={href(index)} aria-current={page === index ? "page" : undefined} aria-label={copy.page(number(index))}>{number(index)}</Link>
       </span>)}
-      {page < pages && <Link href={href(page + 1)} aria-label={copy.next}><ArrowRight size={18} aria-hidden /></Link>}
+      {page < pages && <Link prefetch={false} href={href(page + 1)} aria-label={copy.next}><ArrowRight size={18} aria-hidden /></Link>}
     </nav>
     {page < pages && <Link className="store-secondary store-mobile-more store-load-more" href={href(page + 1, firstPage)}
       prefetch={false} scroll={false}>{copy.loadMore}</Link>}
@@ -155,11 +155,11 @@ export async function SearchResults({ locale, path, query }: SearchProps) {
       {query.q && <p>{copy.resultsFor} <bdi>“{query.q}”</bdi></p>}
     </header>
     {path === "/catalog" && result.categories.length > 0 && <nav aria-label={copy.browseCategories} className="store-category-rail">
-      <Link href={searchHref(path, { ...query, category: undefined, page: undefined, from: undefined })}
+      <Link prefetch={false} href={searchHref(path, { ...query, category: undefined, page: undefined, from: undefined })}
         aria-current={!query.category ? "page" : undefined}>{copy.categoryRoot}</Link>
       {result.categories.filter(category => category.parentId === null ||
         result.categories.some(parent => parent.slug === query.category && parent.id === category.parentId))
-        .map(category => <Link key={category.id} aria-current={query.category === category.slug ? "page" : undefined}
+        .map(category => <Link key={category.id} prefetch={false} aria-current={query.category === category.slug ? "page" : undefined}
           href={searchHref(path, { ...query, category: category.slug, page: undefined, from: undefined })}>{category.name[locale]}</Link>)}
     </nav>}
     <div className="store-results-layout">
@@ -175,7 +175,7 @@ export async function SearchResults({ locale, path, query }: SearchProps) {
         {active.length > 0 && <ul className="store-filter-chips" aria-label={copy.applied}>
           {active.map(key => {
             const label = filterLabel(key, query, result, locale) ?? "";
-            return <li key={key}><Link href={searchHref(path, { ...query, [key]: undefined, page: undefined, from: undefined })}
+            return <li key={key}><Link prefetch={false} href={searchHref(path, { ...query, [key]: undefined, page: undefined, from: undefined })}
               aria-label={copy.remove(label)}>{label}<X size={15} aria-hidden /></Link></li>;
           })}
         </ul>}
@@ -186,7 +186,7 @@ export async function SearchResults({ locale, path, query }: SearchProps) {
           <SearchX size={26} strokeWidth={1.6} aria-hidden />
           <h2>{copy.noMatches}</h2>
           <p>{query.q || active.length ? copy.changeSearch : copy.noProducts}</p>
-          {(active.length > 0 || path === "/search") && <Link className="store-secondary"
+          {(active.length > 0 || path === "/search") && <Link className="store-secondary" prefetch={false}
             href={active.length ? clear : "/catalog"}>{active.length ? copy.reset : copy.browse}</Link>}
         </section>}
       </div>

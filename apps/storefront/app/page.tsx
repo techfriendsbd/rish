@@ -35,7 +35,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Pag
       <h2>{copy.browseCategories}</h2>
       <ul className="store-category-shortcuts">
         {content.categories.map(category => <li key={category.id}>
-          <Link href={searchHref("/catalog", { category: category.slug })}>{category.name[locale]} <ArrowRight size={16} aria-hidden /></Link>
+          <Link prefetch={false} href={searchHref("/catalog", { category: category.slug })}>{category.name[locale]} <ArrowRight size={16} aria-hidden /></Link>
         </li>)}
       </ul>
     </section>}
