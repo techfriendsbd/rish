@@ -5,3 +5,5 @@ export const foundation = pgSchema("rish_foundation");
 export * from "./identity-schema.ts";
 
 export * from "./backoffice-schema.ts";
+
+export * from "./vendor-schema.ts";

@@ -5,16 +5,22 @@ import { listStaffAudit } from "@rish/core/backoffice/staff";
 import { formatDate, type Locale } from "@rish/core/i18n";
 import { getPreferences } from "@rish/core/server-preferences";
 import { AccessFrame, PermissionDenied } from "../components/AccessFrame";
+import { statusSchema } from "@rish/core/vendor/contracts";
+import { vendorCopy } from "@rish/core/vendor/copy";
 import { staffCopy } from "../components/copy";
 
 function Snapshot({ snapshot, locale }: { snapshot: AuditSnapshot | null; locale: Locale }) {
   const copy = staffCopy[locale];
   if (!snapshot) return <p className="bo-muted">—</p>;
-  const status = snapshot.status as "invited" | "active" | "disabled";
+  const status = typeof snapshot.status === "string" ? snapshot.status : null;
+  const vendorStatus = statusSchema.safeParse(status);
+  const statusLabel = vendorStatus.success ? vendorCopy[locale][vendorStatus.data] :
+    status === "invited" || status === "active" || status === "disabled" ? copy[status] : status;
   const permissions = snapshot.permissions as string[] | undefined;
   const expiry = typeof snapshot.invitationExpiresAt === "string" ? new Date(snapshot.invitationExpiresAt) : null;
   return <div className="bo-snapshot">
-    {status && <p>{copy[status]}</p>}
+    {statusLabel && <p>{statusLabel}</p>}
+    {typeof snapshot.submission === "number" && <p>{vendorCopy[locale].submission} {snapshot.submission.toLocaleString(locale)}</p>}
     {permissions && <p className="bo-muted">{snapshot.superadmin ? copy.fullAccess : permissions.length
       ? permissions.map(permission => copy.permissions[permission as keyof typeof copy.permissions] ?? permission).join(" · ")
       : copy.noPermissions}</p>}
@@ -37,7 +43,7 @@ export default async function Audit({ searchParams }: PageProps<"/audit">) {
       {entries.map(entry => <li key={entry.id} className="bo-audit-entry">
         <div className="bo-audit-meta">
           <time dateTime={entry.occurredAt.toISOString()}>{formatDate(entry.occurredAt, locale, { dateStyle: "medium", timeStyle: "short" })}</time>
-          <h2>{copy.actions[entry.action as keyof typeof copy.actions] ?? entry.action}</h2>
+          <h2>{copy.actions[entry.action as keyof typeof copy.actions] ?? (entry.action.startsWith("vendor.") ? vendorCopy[locale][entry.action.slice(7) as "note" | "corrections" | "accepted" | "declined"] ?? entry.action : entry.action)}</h2>
           <dl>
             <div><dt>{copy.actor}</dt><dd><bdi>{entry.actorAccountId ? entry.actorLabel : copy.system}</bdi></dd></div>
             <div><dt>{copy.target}</dt><dd><bdi>{entry.targetLabel || entry.targetId}</bdi></dd></div>

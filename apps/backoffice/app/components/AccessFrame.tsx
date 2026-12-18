@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 import type { Locale } from "@rish/core/i18n";
-import type { StaffAccess } from "@rish/core/backoffice/contracts";
+import { allows, type StaffAccess } from "@rish/core/backoffice/contracts";
+import { vendorCopy } from "@rish/core/vendor/copy";
 import { staffCopy } from "./copy";
 import { SignOutButton } from "./SignOutButton";
 
 export function AccessFrame({ locale, principal, current, children }: {
-  locale: Locale; principal: StaffAccess; current: "account" | "staff" | "audit"; children: ReactNode;
+  locale: Locale; principal: StaffAccess; current: "account" | "staff" | "audit" | "applications" | "vendors"; children: ReactNode;
 }) {
   const copy = staffCopy[locale];
 
@@ -13,6 +14,10 @@ export function AccessFrame({ locale, principal, current, children }: {
     <div className="bo-session">
       <nav aria-label={copy.navigation} className="bo-nav">
         <a href="/backoffice" aria-current={current === "account" ? "page" : undefined}>{copy.account}</a>
+        {allows(principal, "vendor.application.read") && <>
+          <a href="/backoffice/applications" aria-current={current === "applications" ? "page" : undefined}>{vendorCopy[locale].queue}</a>
+          <a href="/backoffice/vendors" aria-current={current === "vendors" ? "page" : undefined}>{vendorCopy[locale].directory}</a>
+        </>}
         {principal.superadmin && <>
           <a href="/backoffice/staff" aria-current={current === "staff" ? "page" : undefined}>{copy.staff}</a>
           <a href="/backoffice/audit" aria-current={current === "audit" ? "page" : undefined}>{copy.audit}</a>

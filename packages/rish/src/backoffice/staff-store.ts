@@ -107,7 +107,7 @@ export async function listStaff(token?: string) {
 export const auditPageSize = 25;
 export async function listStaffAudit(token: string | undefined, page = 1) {
   await requireStaff(token, "staff.manage");
-  const rows = await getDatabase().select().from(staffAudit).where(eq(staffAudit.targetType, "staff"))
+  const rows = await getDatabase().select().from(staffAudit)
     .orderBy(desc(staffAudit.occurredAt), desc(staffAudit.id)).offset((page - 1) * auditPageSize).limit(auditPageSize + 1);
   return { entries: rows.slice(0, auditPageSize), hasMore: rows.length > auditPageSize };
 }

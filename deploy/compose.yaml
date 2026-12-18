@@ -62,6 +62,8 @@ services:
     command: ["pnpm", "--filter", "@rish/vendor", "start"]
     environment:
       <<: [*app-env, *email-env]
+      RISH_AUTH_ORIGIN: ${RISH_AUTH_ORIGIN:-}
+      RISH_VENDOR_DOCUMENT_POLICY: ${RISH_VENDOR_DOCUMENT_POLICY:-}
       HEALTH_URL: http://127.0.0.1:3001/vendor/api/health
   backoffice:
     <<: *app

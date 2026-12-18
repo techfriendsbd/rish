@@ -19,7 +19,14 @@
     "./backoffice/audit": "./src/backoffice/audit.ts",
     "./backoffice/staff": "./src/backoffice/staff.ts",
     "./backoffice/passkeys": "./src/backoffice/passkeys.ts",
-    "./auth/styles.css": "./src/auth/auth.css"
+    "./auth/styles.css": "./src/auth/auth.css",
+    "./vendor/contracts": "./src/vendor/contracts.ts",
+    "./vendor": "./src/vendor/service.ts",
+    "./vendor/http": "./src/vendor/http.ts",
+    "./vendor/review": "./src/vendor/review.ts",
+    "./vendor/copy": "./src/vendor/copy.ts",
+    "./vendor/styles.css": "./src/vendor/vendor.css",
+    "./vendor/ui": "./src/vendor/ui.tsx"
   },
   "dependencies": {
     "@rish/db": "workspace:*",
