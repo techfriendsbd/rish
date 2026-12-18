@@ -24,7 +24,7 @@ compose=(docker compose --project-name rish --env-file "$state/production.env"
   -f deploy/compose.yaml -f deploy/compose.vps.yaml)
 
 "${compose[@]}" up -d --wait postgres
-"${compose[@]}" run --rm migrate
+"${compose[@]}" run --rm -T --interactive=false migrate
 if ! "${compose[@]}" up -d --wait --wait-timeout 120; then
   if [[ -s $state/current-revision ]]; then
     previous=$(<"$state/current-revision")
