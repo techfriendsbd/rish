@@ -68,6 +68,20 @@ test("guest checkout address, quote updates, reconfirmation and shop breakdown",
       await expect(page.locator(".checkout-summary .checkout-parcel")).toHaveCount(3);
       await expect(page.locator(".checkout-summary .cart-total dd")).toHaveText(formatTaka(515_000, locale));
       await capture(page, prefix + "-delivery");
+      if (db && width === 360 && locale === "en" && theme === "day") {
+        await page.route("**/api/checkout/quote", async route => {
+          await new Promise(resolve => setTimeout(resolve, 1000));
+          await route.abort();
+        }, { times: 1 });
+        await page.getByRole("radio", { name: cart.express, exact: true }).check();
+        await expect(page.getByRole("button", { name: c.updating, exact: true })).toBeVisible();
+        await expect(page.locator(".checkout-main > p[role='alert']")).toHaveText(c.retry);
+        await capture(page, prefix + "-retry");
+        await page.getByRole("button", { name: c.update, exact: true }).click();
+        await expect(page.locator(".checkout-summary .cart-total dd")).toHaveText(formatTaka(525_000, locale));
+        await page.getByRole("radio", { name: cart.standard, exact: true }).check();
+        await expect(page.locator(".checkout-summary .cart-total dd")).toHaveText(formatTaka(515_000, locale));
+      }
       await page.getByRole("radio", { name: cart.express, exact: true }).check();
       await expect(page.locator(".checkout-summary .cart-total dd")).toHaveText(formatTaka(525_000, locale));
       await page.getByRole("radio", { name: cart.standard, exact: true }).check();
@@ -79,6 +93,21 @@ test("guest checkout address, quote updates, reconfirmation and shop breakdown",
       await expect(page.getByRole("button", { name: new RegExp(c.place) })).toBeVisible();
       await expect(page.locator(".checkout-summary .cart-total dd")).toHaveText(formatTaka(517_000, locale));
       await capture(page, prefix + "-payment");
+      if (db && width === 360 && locale === "en" && theme === "day") {
+        await page.locator(".preference-language").click();
+        await expect(page.locator("html")).toHaveAttribute("lang", "bn");
+        await expect(page.getByRole("button", { name: new RegExp(checkoutCopy.bn.place) })).toBeVisible();
+        await page.getByRole("button", { name: "EN", exact: true }).click();
+        await expect(page.locator("html")).toHaveAttribute("lang", "en");
+        await page.getByRole("button", { name: "Use Night theme", exact: true }).click();
+        await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
+        await expect(page.getByRole("button", { name: new RegExp(c.place) })).toBeVisible();
+        await page.getByRole("button", { name: "Use Day theme", exact: true }).click();
+        await expect(page.locator("html")).toHaveAttribute("data-theme", "day");
+        await page.reload();
+        await expect(page.getByRole("button", { name: new RegExp(c.place) })).toBeVisible();
+        await expect(page.locator(".checkout-summary .cart-total dd")).toHaveText(formatTaka(517_000, locale));
+      }
       if (width === 360 && theme === "night") {
         await page.getByRole("button", { name: c.address, exact: true }).click();
         await page.getByLabel(c.division, { exact: true }).selectOption("Chattogram");
@@ -203,6 +232,25 @@ test("simultaneous placement retries, stale price, Buy now, stock contention and
     expect(attempt).toMatchObject({ status: "pending", currency: "BDT", method: "online" });
     expect(Number(attempt.amount_poisha)).toBe(249_100);
     expect((await db`select quantity from rish_catalog.inventory where offer_id = ${offerId}`)[0].quantity).toBe(0);
+    const winningContext = responses[0].ok() ? first : second;
+    const winningQuote = responses[0].ok() ? a : b;
+    const retry = await post(winningContext.request, origin, "/api/checkout/place", { quoteId: winningQuote.id });
+    expect((await retry.json()).orderId).toBe(winner.orderId);
+
+    // Another Buy now selection must honor its own quote even with an unpaid order.
+    const [otherOffer] = await db`select variant_id from rish_catalog.offers where id = ${cartOfferId}`;
+    const otherQuote = await quote(winningContext, { ...request, source: { intent: "buy-now", selection: {
+      offerId: cartOfferId, productId: fixture.productId, variantId: otherOffer.variant_id,
+      expectedPricePoisha: cartExamplePrices[1], quantity: 1, area: "dhaka"
+    } } });
+    const otherPlacement = await post(winningContext.request, origin, "/api/checkout/place", { quoteId: otherQuote.id });
+    expect(otherPlacement.ok()).toBe(true);
+    const otherOrderId = (await otherPlacement.json()).orderId;
+    expect(otherOrderId).not.toBe(winner.orderId);
+    expect((await db`select status from rish_order.orders where id = ${otherOrderId}`)[0].status).toBe("placed");
+    const [otherParcel] = await db`select lines from rish_order.sub_orders where order_id = ${otherOrderId}`;
+    expect(otherParcel.lines.map((line: { offerId: string }) => line.offerId)).toEqual([cartOfferId]);
+
     await db`update rish_order.orders set hold_expires_at = now() - interval '1 second' where id = ${winner.orderId}`;
     if (process.env.RISH_CHECKOUT_WORKER_TEST === "1") {
       await expect.poll(async () => (await db`select status from rish_order.orders where id = ${winner.orderId}`)[0].status,

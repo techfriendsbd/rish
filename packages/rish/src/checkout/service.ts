@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { getDatabase } from "@rish/db";
 import { carts, type StoredCartLine } from "@rish/db/cart-schema";
 import { offers, inventory } from "@rish/db/catalog-schema";
@@ -128,7 +128,7 @@ function parcelAmounts(group: ParcelAmounts): ParcelAmounts {
 }
 
 export type PlacementResult =
-  | { orderId: string; pending?: boolean }
+  | { orderId: string }
   | { error: "missing" | "invalid" }
   | { error: "changed" | "expired" | "unavailable"; quote: CheckoutQuote };
 
@@ -143,10 +143,8 @@ export async function placeCheckout(owner: CartOwner, quoteId: string): Promise<
     const [quote] = await tx.select().from(checkoutQuotes).where(and(eq(checkoutQuotes.id, quoteId), eq(checkoutQuotes.ownerKey, key))).for("update");
     if (!quote) return { error: "missing" };
     const request = checkoutRequestSchema.parse(quote.request);
-    const [pending] = await tx.select({ id: orders.id }).from(orders).where(and(
-      eq(orders.ownerKey, key), eq(orders.source, request.source.intent), eq(orders.status, "pending_payment"), gt(orders.holdExpiresAt, new Date())
-    )).limit(1);
-    if (pending) return { orderId: pending.id, pending: true };
+    // A retry is identified by the accepted quote, including for unpaid orders.
+    // A fresh quote can represent a different item, address or payment method.
     const cart = request.source.intent === "cart" ? await lockCart(tx, owner) : undefined;
     const selection = await readSelection(tx, owner, request.source, cart);
     const now = new Date();

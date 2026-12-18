@@ -216,9 +216,8 @@ export function CheckoutForm({ source, preview, locale, accountKey, email, back 
               </span>
             </label>)}
           </fieldset>
-          {!quote && <p className="cart-muted">{c.estimatePending}</p>}
           <div className="checkout-actions checkout-mobile-only"><button type="button" className="cart-button" onClick={() => go("address")} disabled={!!busy}>{c.back}</button>
-            <button type="button" className="cart-button cart-primary" onClick={() => go("payment")} disabled={!canContinue}>{c.nextPayment}</button></div>
+            <button type="button" className="cart-button cart-primary" onClick={() => go("payment")} disabled={!canContinue}>{busy === "quote" ? c.updating : c.nextPayment}</button></div>
         </section>
         <section className={"checkout-panel" + (draft.step === "payment" ? " is-current" : "")} aria-labelledby="checkout-payment-heading"
           tabIndex={-1} ref={element => { sectionRefs.current.payment = element; }}>
@@ -233,7 +232,7 @@ export function CheckoutForm({ source, preview, locale, accountKey, email, back 
               </label>)}
           </fieldset>
           {quote && <p className="cart-muted">{c.quoteValid} · {formatDate(new Date(quote.expiresAt), locale, { hour: "numeric", minute: "2-digit" })}</p>}
-          {!quote && <p className="cart-muted">{c.staleAddress}</p>}
+          {!quote && !busy && <p className="cart-muted">{c.staleAddress}</p>}
         </section>
         {notice === "retry" && draft.step !== "payment" && <p className="checkout-mobile-only cart-error" role="alert">{c.retry}</p>}
         {(expired || !quote) && draft.step === "delivery" && <button type="button" className="checkout-mobile-only cart-button" disabled={!!busy} onClick={() => void refresh(draft)}>{c.update}</button>}
@@ -242,7 +241,7 @@ export function CheckoutForm({ source, preview, locale, accountKey, email, back 
         <div className={"checkout-confirm" + (draft.step === "payment" ? " is-current" : "") + (!quote && !notice ? " no-quote" : "")}>
           {notice && <p className="checkout-notice" role="alert">{c[notice]}</p>}
           {expired && <p className="checkout-notice" role="alert">{c.expiredLocal}</p>}
-          {quote && !quote.ready && <p className="cart-error">{c.unavailable}</p>}
+          {quote && !quote.ready && notice !== "unavailable" && <p className="cart-error">{c.unavailable}</p>}
           <div className="checkout-actions">
             <button type="button" className="cart-button checkout-mobile-only" onClick={() => go("delivery")} disabled={!!busy}>{c.back}</button>
             {expired || !quote || !quote.ready ?
