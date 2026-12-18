@@ -4,6 +4,7 @@ mydestination =
 local_transport = error:local delivery is disabled
 inet_protocols = ipv4
 inet_interfaces = 10.238.246.4
+smtp_bind_address = 0.0.0.0
 mynetworks = 10.238.246.2/32, 10.238.246.3/32
 smtpd_delay_reject = no
 smtpd_client_restrictions = permit_mynetworks, reject

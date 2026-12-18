@@ -7,7 +7,7 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/* \
  && postconf -F smtp/inet/chroot=n
 
-COPY main.cf senders /etc/postfix/
-COPY opendkim.conf opendkim-internal-hosts /etc/
+COPY --chmod=0644 main.cf senders /etc/postfix/
+COPY --chmod=0644 opendkim.conf opendkim-internal-hosts /etc/
 COPY --chmod=0755 start /usr/local/bin/start-rish-mail
 ENTRYPOINT ["/usr/local/bin/start-rish-mail"]
