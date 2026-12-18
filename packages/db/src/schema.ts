@@ -11,3 +11,5 @@ export * from "./vendor-schema.ts";
 export * from "./catalog-schema.ts";
 
 export * from "./cart-schema.ts";
+
+export * from "./storefront-schema.ts";

@@ -1,0 +1,50 @@
+import { BadgeCheck, Package, Star, Truck } from "lucide-react";
+import Link from "next/link";
+import { formatNumber, formatTaka, type Locale } from "@rish/core/i18n";
+import type { ProductCardData } from "@rish/core/storefront/search";
+import { storefrontCopy } from "@rish/core/storefront/copy";
+
+export function ProductCards({ cards, locale, area, earlier = 0 }: {
+  cards: ProductCardData[]; locale: Locale; area: string; earlier?: number;
+}) {
+  const copy = storefrontCopy[locale];
+  const number = (n: number) => formatNumber(n, locale);
+  return <ul className="store-products" aria-label={copy.catalog}>
+    {cards.map((card, index) => {
+      const days = card.delivery?.days;
+      const range = days && (days[0] === days[1] ? number(days[0]) : `${number(days[0])}–${number(days[1])}`);
+      return <li key={card.id} className="store-product" data-earlier={index < earlier ? "true" : undefined}>
+        <Link href={`/catalog/${card.id}`} className="store-product-link" prefetch={false}>
+          <div className="store-product-photo">
+            {card.photo ?
+              // eslint-disable-next-line @next/next/no-img-element -- the approved upload endpoint serves the image
+              <img src={card.photo} width={240} height={180} alt="" loading={index < 2 && earlier === 0 ? "eager" : "lazy"} decoding="async" />
+              : <Package size={30} strokeWidth={1.25} aria-hidden />}
+          </div>
+          <span className="store-product-name">{card.title}</span>
+        </Link>
+        {card.variant !== card.title && <p className="store-product-meta">{card.variant}</p>}
+        <p className="store-product-price">{formatTaka(card.pricePoisha, locale)}</p>
+        <p className="store-product-vendor">{card.shop.name}</p>
+        {(card.shop.verified || card.shop.official) && <p className="store-product-status">
+          <BadgeCheck size={15} aria-hidden />{card.shop.official ? copy.official : copy.verified}
+          {card.shop.official && card.shop.verified && <span className="visually-hidden"> · {copy.verified}</span>}
+        </p>}
+        {card.rating !== null && <p className="store-product-status">
+          <Star size={15} aria-hidden />{copy.ratingValue(formatNumber(card.rating / 100, locale, { maximumFractionDigits: 2 }), number(card.ratingCount))}
+        </p>}
+        <p className="store-product-status">
+          {card.inStock && <Truck size={15} aria-hidden />}
+          {!card.inStock ? copy.soldOut : range ? copy.standardEstimate(area, range) : copy.noDelivery(area)}
+        </p>
+        {card.delivery?.feePoisha != null && <p className="store-product-meta">
+          {card.delivery.feePoisha === 0 ? copy.free : copy.deliveryFee(formatTaka(card.delivery.feePoisha, locale))}
+        </p>}
+        {card.alternate && <p className="store-product-meta store-product-alternate">
+          {card.alternate.count === 1 ? copy.oneOtherOffer(formatTaka(card.alternate.fromPoisha, locale)) :
+            copy.otherOffers(number(card.alternate.count), formatTaka(card.alternate.fromPoisha, locale))}
+        </p>}
+      </li>;
+    })}
+  </ul>;
+}

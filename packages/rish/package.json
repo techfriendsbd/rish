@@ -39,7 +39,11 @@
     "./cart/settings": "./src/cart/settings.ts",
     "./cart/copy": "./src/cart/copy.ts",
     "./cart/icon": "./src/cart/icon.tsx",
-    "./cart/styles.css": "./src/cart/cart.css"
+    "./cart/styles.css": "./src/cart/cart.css",
+    "./storefront/query": "./src/storefront/query.ts",
+    "./storefront/search": "./src/storefront/search.ts",
+    "./storefront/campaigns": "./src/storefront/campaigns.ts",
+    "./storefront/copy": "./src/storefront/copy.ts"
   },
   "dependencies": {
     "@rish/db": "workspace:*",

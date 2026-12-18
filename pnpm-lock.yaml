@@ -68,6 +68,9 @@ importers:
       '@rish/db':
         specifier: workspace:*
         version: link:../../packages/db
+      lucide-react:
+        specifier: 1.83.0
+        version: 1.83.0(@types/react@19.3.4)(react@19.3.1)
       next:
         specifier: 16.5.3
         version: 16.5.3(@babel/core@7.29.20)(@playwright/test@1.61.1)(@types/node@22.20.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

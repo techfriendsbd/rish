@@ -8,6 +8,7 @@ import { SpecList } from "@rish/core/catalog/ui";
 import { uuidSchema } from "@rish/core/vendor/http";
 import { cartCopy } from "@rish/core/cart/copy";
 import { CartForm } from "../../cart/CartForm";
+import { ProductView } from "../../components/ProductView";
 import { ReportForm } from "../../components/ReportForm";
 
 export default async function Page({ params }: PageProps<"/catalog/[id]">) {
@@ -17,6 +18,7 @@ export default async function Page({ params }: PageProps<"/catalog/[id]">) {
   if (!rows.length) notFound();
   const c = catalogCopy[locale];
   return <section className="catalog-page">
+    <ProductView id={id} />
     <header><Link className="auth-link" href="/catalog">{c.viewCatalog}</Link><h1>{rows[0].product.name}</h1><p>{rows[0].category.name[locale]} {rows[0].brand && " · " + rows[0].brand}</p></header>
     <h2>{c.offers}</h2>
     <ul className="catalog-list">{rows.map(row => {
