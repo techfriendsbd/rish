@@ -73,6 +73,7 @@ async function session(page: Page, path: string) {
 }
 
 async function review(page: Page, name: string) {
+  await expect(page).toHaveTitle(/\S/);
   // Verify the field text and action targets are still usable after translation and zoom-width changes.
   const rendered = await page.locator(".auth-screen").evaluate(async element => {
     await document.fonts.ready;

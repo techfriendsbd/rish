@@ -8,7 +8,7 @@ Rish runs on the shared Contabo VPS in Docker Compose project `rish` under `/opt
 | `/backoffice` and `/backoffice/*` | BackOffice, port 3002 |
 | `/` and other paths | Customer Storefront, port 3000 |
 
-The API routes are `/api/health`, `/vendor/api/health`, and `/backoffice/api/health`. Each route checks PostgreSQL for the foundation schema and responds with the app ID and Git revision. A missing migration or database connection returns HTTP 503. Docker also labels the release image with that Git revision.
+The API routes are `/api/health`, `/vendor/api/health`, and `/backoffice/api/health`. Each route checks PostgreSQL for the foundation and identity schemas and responds with the app ID and Git revision. A missing migration or database connection returns HTTP 503. Docker also labels the release image with that Git revision.
 
 ## Build and verify
 
