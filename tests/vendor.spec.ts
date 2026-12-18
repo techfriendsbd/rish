@@ -6,7 +6,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { connectDatabase, getDatabase } from "../packages/db/src/client";
 import { accounts } from "../packages/db/src/identity-schema";
 import { staffAccounts } from "../packages/db/src/backoffice-schema";
-import { issueStaffSession } from "../packages/rish/src/backoffice/session";
+import { activationLink } from "../packages/rish/src/backoffice/config";
+import { opaqueToken, tokenHash } from "../packages/rish/src/auth/tokens";
 import { vendorCopy } from "../packages/rish/src/vendor/copy";
 import { blankProfile, defaultPolicy } from "../packages/rish/src/vendor/contracts";
 
@@ -20,7 +21,7 @@ const pdf = Buffer.from("%PDF-1.4\nRish synthetic document fixture\n%%EOF\n");
 const replacement = Buffer.from("%PDF-1.4\nRish synthetic replacement fixture\n%%EOF\n");
 const logo = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j2ZkAAAAASUVORK5CYII=", "base64");
 
-async function matrix(page: Page, name: string, origin: string, exercise?: (locale: "en" | "bn") => Promise<void>) {
+async function matrix(page: Page, name: string, origin: string, exercise?: (locale: "en" | "bn") => Promise<void | (() => Promise<void>)>) {
   if (!reviewDir) return;
   await mkdir(reviewDir, { recursive: true });
   const route = page.url();
@@ -31,7 +32,7 @@ async function matrix(page: Page, name: string, origin: string, exercise?: (loca
     await expect(page).toHaveURL(route);
     await expect(page.locator("html")).toHaveAttribute("lang", locale);
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-    await exercise?.(locale);
+    const finish = await exercise?.(locale);
     const sizes = await page.evaluate(async () => {
       await document.fonts.ready;
       return { width: innerWidth, scroll: document.documentElement.scrollWidth,
@@ -42,6 +43,7 @@ async function matrix(page: Page, name: string, origin: string, exercise?: (loca
     const scan = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
     expect(scan.violations).toEqual([]);
     await page.screenshot({ path: join(reviewDir, `${name}-${width}-${locale}-${theme}.png`), fullPage: true });
+    await finish?.();
   }
   await page.context().addCookies([{ name: "rish_locale", value: "en", url: origin }, { name: "rish_theme", value: "day", url: origin }]);
   await page.reload();
@@ -121,6 +123,24 @@ test("verified applicants, private document revisions, review decisions and scop
     await app.reload();
     await expect(app.getByLabel(copy.businessName)).toHaveValue(businessName);
 
+    await matrix(app, "upload-pending", origin, async locale => {
+      const path = "**/vendor/api/application/documents/tin?**";
+      let finish!: () => void;
+      const gate = new Promise<void>(resolve => { finish = resolve; });
+      await app.route(path, async route => { await gate; await route.abort(); });
+      const input = app.locator("#upload-tin");
+      await input.focus();
+      await expect(input).toBeFocused();
+      await input.setInputFiles({ name: "pending.pdf", mimeType: "application/pdf", buffer: pdf });
+      await expect(app.getByText(vendorCopy[locale].uploading, { exact: true })).toBeVisible();
+      await expect(app.getByLabel(vendorCopy[locale].businessName)).toBeDisabled();
+      return async () => {
+        finish();
+        await expect(app.locator("#error-tin")).toBeVisible();
+        await expect(app.getByLabel(vendorCopy[locale].businessName)).toHaveValue(businessName);
+        await app.unroute(path);
+      };
+    });
     await matrix(app, "upload-error", origin, async locale => {
       const t = vendorCopy[locale];
       await app.locator("#upload-tin").setInputFiles({ name: "bad.pdf", mimeType: "application/pdf", buffer: Buffer.from("invalid") });
@@ -162,14 +182,26 @@ test("verified applicants, private document revisions, review decisions and scop
     await expect(app.locator(".vendor-state")).toContainText(copy.submitted);
     await matrix(app, "awaiting-review", origin);
     expect((await app.request.put(v + "/application", { headers, data: profile })).status()).toBe(409);
-    const reviewer = await getDatabase().transaction(async tx => {
+    const invite = opaqueToken();
+    reviewerId = await getDatabase().transaction(async tx => {
       const [account] = await tx.insert(accounts).values({ scope: "backoffice" }).returning();
-      await tx.insert(staffAccounts).values({ accountId: account.id, email: reviewerEmail, status: "active", permissions: ["vendor.application.read"] });
-      return { id: account.id, ...(await issueStaffSession(tx, account.id)) };
+      await tx.insert(staffAccounts).values({
+        accountId: account.id, email: reviewerEmail, status: "invited", permissions: ["vendor.application.read"],
+        invitationHash: tokenHash(invite), invitationIssuedAt: new Date(), invitationExpiresAt: new Date(Date.now() + 3600000)
+      });
+      return account.id;
     });
-    reviewerId = reviewer.id;
-    await contexts[2].addCookies([{ name: inbox ? "__Host-rish_backoffice_session" : "rish_backoffice_session",
-      value: reviewer.token, url: origin, httpOnly: true, secure: Boolean(inbox), sameSite: "Lax" }]);
+    const cdp = await contexts[2].newCDPSession(staff);
+    await cdp.send("WebAuthn.enable");
+    await cdp.send("WebAuthn.addVirtualAuthenticator", { options: {
+      protocol: "ctap2", transport: "internal", hasResidentKey: true,
+      hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true
+    } });
+    await staff.goto(activationLink(new URL(origin), invite));
+    await staff.getByRole("button", { name: "Create passkey", exact: true }).click();
+    await expect(staff).toHaveURL(/\/backoffice$/);
+    const reviewerSession = (await (await staff.request.get(b + "/auth/session")).json()).session;
+    expect(reviewerSession.accountId).toBe(reviewerId);
     await staff.goto("/backoffice/applications");
     await expect(staff.getByRole("heading", { name: copy.queue })).toBeVisible();
     await staff.getByLabel(copy.searchLabel).fill("no-match-" + label);
@@ -297,6 +329,8 @@ test("verified applicants, private document revisions, review decisions and scop
       await sql`delete from rish_auth.email_challenges where email=${address}`;
     }
     if (reviewerId) {
+      await sql`delete from rish_backoffice.challenges where account_id=${reviewerId}`;
+      await sql`delete from rish_backoffice.passkeys where account_id=${reviewerId}`;
       await sql`delete from rish_backoffice.sessions where account_id=${reviewerId}`;
       await sql`delete from rish_backoffice.staff_accounts where account_id=${reviewerId}`;
       await sql`delete from rish_auth.accounts where id=${reviewerId}`;

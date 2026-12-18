@@ -189,8 +189,9 @@ test("staff invitation, passkey, permission gates, disabled access and persisted
     await expect(row.getByRole("status")).toContainText(staffCopy.en.saved);
     await requireStaff(staffToken, "vendor.document.read");
     await matrix(admin, "staff-management", origin, async () => { await row.locator("summary").click(); });
-    await row.locator("summary").click();
-    await row.getByLabel(staffCopy.en.permissions["vendor.application.read"], { exact: true }).uncheck();
+    const readPermission = row.getByLabel(staffCopy.en.permissions["vendor.application.read"], { exact: true });
+    if (!await readPermission.isVisible()) await row.locator("summary").click();
+    await readPermission.uncheck();
     await row.getByRole("button", { name: staffCopy.en.save }).click();
     await expect.poll(async () => (await requireStaff(staffToken)).permissions).not.toContain("vendor.application.read");
 
