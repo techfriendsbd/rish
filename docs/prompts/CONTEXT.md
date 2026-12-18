@@ -1,0 +1,35 @@
+# Shared Rish context
+
+At the start of each module and whenever you resume in a new session, read the current [PRD](../../prd.md), this file, and [PROGRESS.md](PROGRESS.md). Check any applicable `AGENTS.md` and inspect the actual files, migrations, and test commands for the module and its dependencies. Follow the user's latest instructions and use the PRD requirement and decision IDs to identify the current scope. The [Auth brainstorm](../../Brainstorm.md) and the reference package in [docs](../) can clarify details. Use the current PRD when the reference package differs from it.
+
+## Product context
+
+- Rish is a multi-vendor marketplace for Bangladesh. The three apps are the Customer Storefront, Vendor Portal, and BackOffice. Use **vendor** in product copy and **Become a Vendor** for the profile screen.
+- All three apps support **English** and **Bangla** and **Day** and **Night** themes at launch. Use the shared locale catalogs and theme tokens. Keep both choices independent, retain them across navigation and reload, and preserve the current task when users switch. See UX-01 through UX-03.
+- Customers register and sign in with email or Google. Guests can check out with inline email-format validation in the Address step and use a separate guest cart. Vendor signup verifies email ownership first, then presents **Become a Vendor** with profile fields and uploads for TIN, Trade License, and VAT Registration. BackOffice approves workspace access for the specific business.
+- The designated superadmin under AUTH-01 creates individual BackOffice accounts. BackOffice APIs require scoped credentials and action permissions. Vendor documents are accessible to the applicant and authorized reviewers.
+- One checkout creates one parent order and one sub-order per shop. Calculate totals on the server in integer poisha. Treat delivery charges, promotions, refunds, and allocations as governed by the PRD and its open decisions. Use the delivery prototype only as a reference for its documented sample behavior.
+- SSLCommerz Sandbox is the selected online payment gateway for integration. The gateway hosts payment entry. The backend verifies transaction details before marking an order paid and handles duplicate notifications once. COD has its own order path. Record actual sandbox runs separately from mocked results.
+- The current technical direction is Next.js and TypeScript, PostgreSQL and Drizzle, and Zod at API boundaries. Use the shared service contracts recorded by earlier modules. The PRD describes Redis and BullMQ for short-lived state and jobs, RabbitMQ for cross-service events, WebSockets for approved live updates, and HAProxy, an API Gateway, Docker Compose, and Git-driven deployment. Add infrastructure as its consuming module needs it. Keep order placement and stock reservation consistent across retries and concurrent requests.
+
+## Work and handoff
+
+1. Match the module's requirements and dependencies to the current code. Use upstream migrations, services, and tests where available. If a prerequisite is incomplete, record the missing contract or behavior and carry on with work that can be verified independently.
+2. Implement through the normal app and API entry points. Load Impeccable and Unslop before editing UI and follow the frontend review below. Use existing project conventions, shared components, and provider adapters. Mark sandbox and fixture data clearly. Keep provider credentials and uploaded vendor documents out of source control and handoff notes.
+3. Use decided product behavior from the PRD. For an open decision, use a recorded draft default as configurable test behavior where it makes progress possible. Put any consequential unresolved choice in the handoff with its decision ID. When the user settles a product decision, sync the PRD and its revision log.
+4. Test the implementation, deploy the tested revision to `rish.bd`, and run the module's post-deployment smoke checks using the workflow below.
+5. Update the module row in [PROGRESS.md](PROGRESS.md) before handing off. Record any new shared contract, state transition, migration, or setting with the real paths. Use **Planned**, **In progress**, **Blocked**, or **Complete**. Mark **Complete** after both frontend reviews are recorded, the tests pass, the tested revision is deployed to `rish.bd`, and its smoke checks pass.
+
+## Frontend review
+
+1. Use **Impeccable** to review the affected rendered screens for layout, type, responsive behavior, interaction states, and accessibility. Use **Unslop** to review the same screens for generic patterns, clutter, and unnecessary copy, and refine findings in scope. Both reviews apply to new screens and changes to existing flows. [Impeccable](https://impeccable.style/docs/) · [Unslop](https://github.com/heydamir/unslop/)
+2. Exercise English Day, English Night, Bangla Day, and Bangla Night at relevant mobile and desktop sizes. Check translation coverage, Bangla glyphs and wrapping, locale formatting, theme contrast, keyboard focus, and the module's loading, empty, and error states. Verify switching preferences and reloading preserves the selection and the user's place in the flow.
+3. Record the affected routes, review results for both skills, fixes, and verified combinations in [PROGRESS.md](PROGRESS.md). If a required skill is unavailable, use its upstream instructions where possible and record any review that remains blocked before deployment.
+
+## Test and deploy to `rish.bd`
+
+1. Complete the frontend review and run the module's acceptance tests, affected regression tests, and repository-required checks and build. Record the commands and results. Fix failures and rerun the affected checks before deploying.
+2. Deploy the exact tested revision to `rish.bd` through the project's configured release workflow. Use the actual hosting, routing, and secret configuration. Module 00 establishes and records the release procedure if it is missing. Include deployed services, any required migrations, and the existing recovery procedure in the release record.
+3. Confirm the revision served at `rish.bd`, check the affected app or API routes and service health, and perform the module's smoke tests on the deployed version. Confirm that the affected screens support both languages and themes on the deployed build. Use read-only checks or designated test accounts and records for live verification. Keep payment smoke tests in the SSLCommerz sandbox and use test data for controlled transactions.
+4. If deployment or a smoke check fails, diagnose the problem, fix and retest it, then retry through the same workflow. Use the project's recovery procedure if the release disrupts `rish.bd`. If an access, credentials, or environment blocker remains, record the exact obstacle and completed tests in [PROGRESS.md](PROGRESS.md) with status **Blocked**.
+5. Record the tested commit or build, release ID or deployed revision, verified `rish.bd` URL, smoke result, and any remaining dependency. Carry those details into the next session through the progress log.

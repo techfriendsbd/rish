@@ -1,0 +1,44 @@
+# Rish
+
+Rish is a multi-vendor marketplace for Bangladesh. The [PRD](prd.md) carries product decisions and the [progress log](docs/prompts/PROGRESS.md) records completed modules and releases.
+
+## Local development
+
+Use Node 22.18+ (Node 24 matches the release image), pnpm 10.33.0, and Docker Compose.
+
+```sh
+cp .env.example .env
+pnpm bootstrap
+docker compose up -d --wait
+pnpm migrate
+pnpm dev
+```
+
+Open the apps on the same origin. The development Storefront forwards the Vendor Portal and BackOffice prefixes to their Next.js processes on ports 3001 and 3002.
+
+| App | Local path at `http://localhost:3000` | Postgres readiness and revision |
+| --- | --- | --- |
+| Customer Storefront | `/` | `/api/health` |
+| Vendor Portal | `/vendor` | `/vendor/api/health` |
+| BackOffice | `/backoffice` | `/backoffice/api/health` |
+
+Use `pnpm prototype` for the standalone delivery estimator at `http://127.0.0.1:3003`. Its files also work from the root `index.html`.
+
+## Checks and shared code
+
+```sh
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm exec playwright install chromium
+pnpm test:e2e
+pnpm build
+```
+
+Playwright starts the development apps when needed. Start and migrate PostgreSQL before running it. Set `RISH_TEST_URL` and `RISH_BUILD_REVISION` to test an already-running release. Set `RISH_REVIEW_DIR` to save screenshots.
+
+- App Router routes live in `apps/{storefront,vendor,backoffice}/app`. Vendor and BackOffice have a Next.js base path. For links between separate apps, use the public paths shown above.
+- `@rish/core/i18n` exports the English and Bangla catalogs, locale validation, and taka, number, and Dhaka-time date formatting. Pass integer poisha to `formatTaka`.
+- `@rish/core/shell` and `@rish/core/styles.css` provide the shell, self-hosted fonts, and semantic tokens. The shell reads independent `rish_locale` and `rish_theme` cookies across the domain, and renders the matching `html[lang][data-theme]` on the server. With no valid cookie, the app uses `RISH_DEFAULT_LOCALE` and `RISH_DEFAULT_THEME` from the server environment, with draft fallbacks of `en` and `day`.
+- Add service-owned Drizzle schemas under `packages/db/src`. Export the schema entries through `schema.ts` and run `pnpm --filter @rish/db generate --name=<change>`. Commit the generated SQL and metadata. Run `pnpm migrate` to apply migrations from the journal.
+- [Release procedure](deploy/README.md)

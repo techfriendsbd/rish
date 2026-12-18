@@ -1,0 +1,3 @@
+rish.bd {
+	reverse_proxy rish-router:8080
+}

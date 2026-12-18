@@ -1,0 +1,14 @@
+.git
+**/node_modules
+**/.next
+**/*.tsbuildinfo
+.env*
+**/.env*
+playwright-report
+test-results
+docs
+Brainstorm.md
+prd.md
+index.html
+styles.css
+delivery.js

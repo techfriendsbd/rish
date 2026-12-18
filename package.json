@@ -1,0 +1,33 @@
+{
+  "name": "rish",
+  "private": true,
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "bootstrap": "pnpm install --frozen-lockfile",
+    "dev": "dotenv -e .env -- pnpm -r --parallel --filter './apps/*' dev",
+    "build": "pnpm -r --filter './apps/*' build",
+    "start": "dotenv -e .env -- pnpm -r --parallel --filter './apps/*' start",
+    "migrate": "node --env-file-if-exists=.env packages/db/src/migrate.ts",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit && pnpm -r --filter './apps/*' typecheck",
+    "test": "vitest run tests/*.test.ts",
+    "test:e2e": "dotenv -e .env -- playwright test",
+    "prototype": "node scripts/prototype.mjs",
+    "release:smoke": "node scripts/smoke.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.61.1",
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "dotenv-cli": "11.0.0",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.3",
+    "typescript": "5.9.3",
+    "vitest": "4.1.9"
+  }
+}

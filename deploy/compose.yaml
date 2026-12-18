@@ -1,0 +1,79 @@
+x-app: &app
+  image: ${RISH_IMAGE:?Set RISH_IMAGE to the tested release image}
+  restart: unless-stopped
+  environment: &app-env
+    DATABASE_URL: ${DATABASE_URL:?Set the production DATABASE_URL}
+    RISH_DEFAULT_LOCALE: ${RISH_DEFAULT_LOCALE:-en}
+    RISH_DEFAULT_THEME: ${RISH_DEFAULT_THEME:-day}
+  depends_on:
+    postgres:
+      condition: service_healthy
+  healthcheck:
+    test:
+      - CMD
+      - node
+      - -e
+      - "fetch(process.env.HEALTH_URL).then(response => { if (!response.ok) process.exitCode = 1; }).catch(() => { process.exitCode = 1; });"
+    interval: 5s
+    timeout: 6s
+    retries: 8
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Set the production POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set the production POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:?Set the production POSTGRES_DB}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+  migrate:
+    image: ${RISH_IMAGE:?Set RISH_IMAGE to the tested release image}
+    profiles: [release]
+    command: ["pnpm", "migrate"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set the production DATABASE_URL}
+    depends_on:
+      postgres:
+        condition: service_healthy
+  storefront:
+    <<: *app
+    command: ["pnpm", "--filter", "@rish/storefront", "start"]
+    environment:
+      <<: *app-env
+      HEALTH_URL: http://127.0.0.1:3000/api/health
+  vendor:
+    <<: *app
+    command: ["pnpm", "--filter", "@rish/vendor", "start"]
+    environment:
+      <<: *app-env
+      HEALTH_URL: http://127.0.0.1:3001/vendor/api/health
+  backoffice:
+    <<: *app
+    command: ["pnpm", "--filter", "@rish/backoffice", "start"]
+    environment:
+      <<: *app-env
+      HEALTH_URL: http://127.0.0.1:3002/backoffice/api/health
+  router:
+    image: haproxy:3.2-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${RISH_HTTP_PORT:-18080}:8080"
+    volumes:
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    depends_on:
+      storefront:
+        condition: service_healthy
+      vendor:
+        condition: service_healthy
+      backoffice:
+        condition: service_healthy
+
+volumes:
+  postgres:

@@ -1,0 +1,278 @@
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("../../../fonts/bricolage-grotesque.woff2") format("woff2");
+  font-weight: 500 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Noto Sans Bengali";
+  src: url("../../../fonts/noto-sans-bengali.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE, U+1CD0, U+1CD2, U+1CD5-1CD6, U+1CD8, U+1CE1, U+1CEA, U+1CED, U+1CF2, U+1CF5-1CF7, U+200C-200D, U+20B9, U+25CC, U+A8F1, U+11DF0-11DF1;
+}
+
+:root {
+  color-scheme: light;
+  --canvas: #f3f5ed;
+  --surface: #fdfef9;
+  --ink: #17281f;
+  --muted: #45584b;
+  --line: #c7d1c5;
+  --control-line: #7b8d7f;
+  --accent: #163e32;
+  --on-accent: #f0faec;
+  --hover: #e6eddf;
+  --focus: #245846;
+  --selection: #d9f7aa;
+  --on-selection: #103027;
+  --danger: #942d23;
+  --font-body: "Noto Sans Bengali", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", var(--font-body);
+  --control-size: 2.75rem;
+  --frame: 70rem;
+
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-body);
+}
+
+:root[data-theme="night"] {
+  color-scheme: dark;
+  --canvas: #161d18;
+  --surface: #202a23;
+  --ink: #edf4ea;
+  --muted: #b5c5b8;
+  --line: #45554a;
+  --control-line: #7c9082;
+  --accent: #c5e59e;
+  --on-accent: #1c2b1b;
+  --hover: #303e34;
+  --focus: #c5e59e;
+  --selection: #d9f7aa;
+  --on-selection: #103027;
+  --danger: #ffb5a8;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body { margin: 0; }
+
+button { font: inherit; }
+
+a {
+  color: var(--accent);
+  text-underline-offset: .2em;
+}
+
+::selection {
+  background: var(--selection);
+  color: var(--on-selection);
+}
+
+:focus-visible {
+  outline: .1875rem solid var(--focus);
+  outline-offset: .1875rem;
+}
+
+.visually-hidden, .skip-link:not(:focus) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: max(.75rem, env(safe-area-inset-top));
+  inset-inline-start: 1rem;
+  background: var(--surface);
+  color: var(--accent);
+  padding: .75rem 1rem;
+}
+
+.shell-width {
+  width: min(var(--frame), 100% - 2 * var(--gutter, 1.25rem));
+  margin-inline: auto;
+}
+
+.masthead {
+  border-block-end: 1px solid var(--line);
+  padding-block-start: env(safe-area-inset-top);
+}
+
+.masthead-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding-block: 1rem;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  min-block-size: var(--control-size);
+  gap: .75rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.brand:hover .brand-context { text-decoration: underline; }
+.brand:active { color: var(--accent); }
+
+.wordmark {
+  font: 750 2.125rem/1 var(--font-display);
+  letter-spacing: -.04em;
+}
+
+.wordmark span { color: var(--accent); }
+
+.brand-context {
+  border-inline-start: 1px solid var(--control-line);
+  padding-inline-start: .75rem;
+  color: var(--muted);
+  font-size: .875rem;
+  line-height: 1.5;
+}
+
+.preferences { width: fit-content; }
+
+.preference-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem .75rem;
+  align-items: flex-end;
+}
+
+.preference-group {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.preference-group legend {
+  margin-block-end: .25rem;
+  padding: 0;
+  color: var(--muted);
+  font-size: .875rem;
+  line-height: 1.5;
+}
+
+.preference-options {
+  display: flex;
+  align-items: stretch;
+  padding: .125rem;
+  border: 1px solid var(--control-line);
+  border-radius: .625rem;
+}
+
+.preference-options button {
+  min-inline-size: var(--control-size);
+  min-block-size: var(--control-size);
+  padding: .25rem .625rem;
+  border: 0;
+  border-radius: .4375rem;
+  background: transparent;
+  color: var(--ink);
+  font-size: .875rem;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.preference-options button:hover { background: var(--hover); }
+.preference-options button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.preference-options button:active,
+.preference-options button[aria-pressed="true"]:hover { text-decoration: underline; }
+
+.preference-options button[aria-disabled="true"] { cursor: progress; }
+
+.preference-error {
+  margin: .5rem 0 0;
+  color: var(--danger);
+  font-size: .875rem;
+}
+
+.main { padding-block: 3rem; }
+.main:focus-visible { outline: none; }
+.main:focus-visible h1 {
+  outline: .1875rem solid var(--focus);
+  outline-offset: .375rem;
+}
+
+.shell-intro { max-inline-size: 42rem; }
+
+.shell-intro h1 {
+  width: fit-content;
+  margin: 0;
+  font: 600 2.25rem/1.15 var(--font-display);
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+
+.shell-intro p {
+  max-inline-size: 46ch;
+  margin-block: 1rem 0;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+:lang(bn) .shell-intro h1 {
+  font-family: var(--font-body);
+  letter-spacing: normal;
+  line-height: 1.35;
+}
+
+[data-app="storefront"] .shell-intro {
+  max-inline-size: 48rem;
+}
+
+[data-app="storefront"] .shell-intro h1 {
+  font-size: 2.75rem;
+}
+
+.shell-footer {
+  padding-block: .5rem max(.5rem, env(safe-area-inset-bottom));
+  border-block-start: 1px solid var(--line);
+}
+
+.shell-footer a, .recovery-link {
+  display: inline-flex;
+  gap: .75rem;
+  min-block-size: var(--control-size);
+  align-items: center;
+  font-weight: 600;
+}
+
+.shell-footer a:hover, .recovery-link:hover { text-decoration-thickness: .125em; }
+
+.recovery-link { margin-block-start: 1rem; }
+
+.link-arrow {
+  width: .625rem;
+  height: .625rem;
+  border-block-start: 2px solid;
+  border-inline-end: 2px solid;
+  transform: rotate(45deg);
+}
+
+@media (min-width: 48rem) {
+  .shell-width { --gutter: 2rem; }
+  .main { padding-block: 5rem; }
+  [data-app="storefront"] .main { padding-block: 6rem; }
+  [data-app="storefront"] .shell-intro h1 { font-size: 4.25rem; }
+  .shell-intro h1 { font-size: 3rem; }
+  .shell-intro p { font-size: 1.125rem; }
+}

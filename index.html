@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f3f5ed">
+    <meta name="description" content="Check sample delivery fees, times, and payment options by district in Bangladesh.">
+    <title>Check delivery | Rish</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="delivery.js" defer></script>
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="frame masthead-inner">
+        <span class="wordmark" translate="no">rish<span>.</span></span>
+        <button class="language" id="language" type="button" lang="bn" hidden>বাংলা</button>
+      </div>
+    </header>
+
+    <main class="frame delivery" aria-labelledby="page-title">
+      <section class="location" aria-labelledby="page-title">
+        <h1 id="page-title" data-copy="title">Check delivery</h1>
+        <p class="intro" data-copy="intro">Choose your district to see how long delivery might take, what it could cost, and whether you can pay at the door.</p>
+
+        <form id="delivery-form" hidden>
+          <div class="fields">
+            <div class="field">
+              <label for="division" data-copy="division">Division</label>
+              <div class="select-wrap">
+                <select id="division" name="division" required></select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="district" data-copy="district">District</label>
+              <div class="select-wrap">
+                <select id="district" name="district" required disabled></select>
+              </div>
+            </div>
+          </div>
+          <button class="submit" type="submit">
+            <span data-copy="submit">Check estimate</span>
+            <span class="arrow" aria-hidden="true"></span>
+          </button>
+        </form>
+        <noscript><p>Enable JavaScript to check a different district.</p></noscript>
+      </section>
+
+      <section class="estimate" aria-labelledby="estimate-title">
+        <div class="estimate-main">
+          <h2 id="estimate-title" data-copy="estimate">Delivery estimate</h2>
+          <p class="destination" id="destination">Dhaka</p>
+          <p class="destination-division" id="destination-division">Dhaka Division</p>
+
+          <dl class="metrics">
+            <div>
+              <dt data-copy="fee">Delivery fee</dt>
+              <dd class="fee" id="fee">৳60</dd>
+            </div>
+            <div>
+              <dt data-copy="time">Estimated arrival</dt>
+              <dd id="arrival">1–2 business days</dd>
+            </div>
+          </dl>
+        </div>
+        <div class="estimate-tail">
+          <dl class="payment">
+            <dt data-copy="payment">Cash on delivery</dt>
+            <dd class="availability" id="availability" data-available="true">Available</dd>
+          </dl>
+          <p class="estimate-note" data-copy="note">Sample rates and availability for a parcel sent from Dhaka.</p>
+        </div>
+      </section>
+      <p class="visually-hidden" id="announcement" role="status"></p>
+    </main>
+  </body>
+</html>

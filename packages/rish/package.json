@@ -1,0 +1,19 @@
+{
+  "name": "@rish/core",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./i18n": "./src/i18n.ts",
+    "./preferences": "./src/preferences.ts",
+    "./shell": "./src/AppShell.tsx",
+    "./styles.css": "./src/shell.css"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "peerDependencies": {
+    "next": "^16.5.3",
+    "react": "^19",
+    "react-dom": "^19"
+  }
+}
