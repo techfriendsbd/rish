@@ -4,7 +4,7 @@ import { getPreferences } from "../server-preferences";
 import { clearAuthCookie, readAuthCookie, writeAuthCookie } from "./browser-session";
 import { identityCookies } from "./contracts";
 import { verifyGoogleIdToken } from "./google-identity";
-import { issueIdentitySession } from "./identity-store";
+import { issueIdentitySession, type OnIdentityVerified } from "./identity-store";
 import { opaqueToken, tokenHash, validOpaqueToken } from "./tokens";
 
 const callbackPath = "/api/auth/google/callback";
@@ -58,7 +58,7 @@ async function exchangeGoogleCode(config: NonNullable<ReturnType<typeof googleCo
   return z.object({ id_token: z.string() }).parse(await response.json()).id_token;
 }
 
-export async function completeGoogleSignIn(params: URLSearchParams) {
+export async function completeGoogleSignIn(params: URLSearchParams, onVerified?: OnIdentityVerified) {
   const config = googleConfig();
   const flow = await readAuthCookie(identityCookies.google);
   const [state, nonce, verifier] = flow?.split(".") ?? [];
@@ -78,9 +78,11 @@ export async function completeGoogleSignIn(params: URLSearchParams) {
     return "googleFailure";
   }
   const previous = await readAuthCookie(identityCookies.customer);
-  const session = await getDatabase().transaction(tx =>
-    issueIdentitySession(tx, { scope: "customer", provider: "google", ...identity }, previous)
-  );
+  const session = await getDatabase().transaction(async tx => {
+    const result = await issueIdentitySession(tx, { scope: "customer", provider: "google", ...identity }, previous);
+    await onVerified?.(tx, result.accountId);
+    return result;
+  });
   await writeAuthCookie(identityCookies.customer, session.token, session.expiresAt);
   return null;
 }

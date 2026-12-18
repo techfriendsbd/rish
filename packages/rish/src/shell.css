@@ -138,6 +138,12 @@ a {
   line-height: 1.5;
 }
 
+.masthead-actions {
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+}
+
 .preferences {
   display: flex;
   align-items: center;

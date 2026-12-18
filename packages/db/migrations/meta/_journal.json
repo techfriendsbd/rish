@@ -36,6 +36,13 @@
       "when": 1797591097975,
       "tag": "0004_catalog_offers",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797599540340,
+      "tag": "0005_cart_pricing",
+      "breakpoints": true
     }
   ]
 }

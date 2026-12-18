@@ -17,7 +17,7 @@ export async function shellMetadata(app: AppId): Promise<Metadata> {
   return { title: `${copy.name} | Rish`, description: copy.description, robots: { index: false, follow: true } };
 }
 
-export async function AppShell({ app, children }: { app: AppId; children: ReactNode }) {
+export async function AppShell({ app, children, headerAction }: { app: AppId; children: ReactNode; headerAction?: ReactNode }) {
   const { locale, theme } = await getPreferences();
   const copy = catalogs[locale];
 
@@ -40,7 +40,10 @@ export async function AppShell({ app, children }: { app: AppId; children: ReactN
               />
               <span className="brand-context">{copy.apps[app].name}</span>
             </a>
-            <PreferenceControls locale={locale} theme={theme} />
+            <div className="masthead-actions">
+              {headerAction}
+              <PreferenceControls locale={locale} theme={theme} />
+            </div>
           </div>
         </header>
         <main id="main" className="shell-width main" tabIndex={-1}>

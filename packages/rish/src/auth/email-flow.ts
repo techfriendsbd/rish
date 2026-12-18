@@ -4,6 +4,7 @@ import { clearAuthCookie, readAuthCookie, writeAuthCookie } from "./browser-sess
 import { identityCookies, identityEmailSchema, type EmailScope } from "./contracts";
 import { createEmailChallenge, getPendingChallenge, pendingEmailLifetime, retireEmailChallenge, verifyEmailChallenge } from "./email-challenge";
 import { deliverEmailCode, emailDeliveryMode } from "./email-delivery";
+import type { OnIdentityVerified } from "./identity-store";
 import { signingKey } from "./tokens";
 
 export { emailDeliveryMode };
@@ -46,13 +47,13 @@ export async function sendEmailCode(scope: EmailScope, data: FormData): Promise<
   return { developmentCode: mode === "development" ? challenge.code : undefined };
 }
 
-export async function confirmEmailCode(scope: EmailScope, data: FormData): Promise<EmailFlowState | null> {
+export async function confirmEmailCode(scope: EmailScope, data: FormData, onVerified?: OnIdentityVerified): Promise<EmailFlowState | null> {
   const key = signingKey("email-code");
   if (!key) return { error: "unavailable" };
   const code = codeSchema.safeParse(data.get("code"));
   if (!code.success) return { error: "invalidCode" };
   const result = await verifyEmailChallenge(
-    scope, await readAuthCookie(cookieFor[scope]), code.data, key, await readAuthCookie(identityCookies[scope])
+    scope, await readAuthCookie(cookieFor[scope]), code.data, key, await readAuthCookie(identityCookies[scope]), onVerified
   );
   if (result.status !== "verified") return { error: result.status };
   await writeAuthCookie(identityCookies[scope], result.token, result.expiresAt);

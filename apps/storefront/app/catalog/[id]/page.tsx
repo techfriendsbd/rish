@@ -6,6 +6,8 @@ import { getPreferences } from "@rish/core/server-preferences";
 import { formatNumber, formatTaka } from "@rish/core/i18n";
 import { SpecList } from "@rish/core/catalog/ui";
 import { uuidSchema } from "@rish/core/vendor/http";
+import { cartCopy } from "@rish/core/cart/copy";
+import { CartForm } from "../../cart/CartForm";
 import { ReportForm } from "../../components/ReportForm";
 
 export default async function Page({ params }: PageProps<"/catalog/[id]">) {
@@ -31,6 +33,9 @@ export default async function Page({ params }: PageProps<"/catalog/[id]">) {
         </li>)}</ul>}
         {brandFields.length > 0 && <><h3>{c.brandVerified}</h3><SpecList fields={brandFields} locale={locale} values={row.variant.brandSpecs} /><p className="vendor-muted">{row.variant.verificationSource}</p></>}
         {vendorFields.length > 0 && <><h3>{c.vendorListed}</h3><SpecList fields={vendorFields} locale={locale} values={row.offer.vendorSpecs} /></>}
+        <CartForm locale={locale} label={cartCopy[locale].add} statusLabel={cartCopy[locale].added} primary
+          intent={{ action: "add", offerId: row.offer.id, quantity: 1, expectedPricePoisha: row.offer.pricePoisha }}
+          disabled={!row.offer.available} />
         <details><summary>{c.report}</summary><ReportForm locale={locale} row={row} /></details>
       </li>;
     })}</ul>

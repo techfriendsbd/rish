@@ -3,7 +3,7 @@ import { and, count, eq, gte, lt, sql } from "drizzle-orm";
 import { getDatabase } from "@rish/db";
 import { emailChallenges } from "@rish/db/identity-schema";
 import type { EmailScope } from "./contracts";
-import { issueIdentitySession } from "./identity-store";
+import { issueIdentitySession, type OnIdentityVerified } from "./identity-store";
 import { opaqueToken, signingKey, tokenHash, validOpaqueToken } from "./tokens";
 
 const lifetime = 10 * 60 * 1000;
@@ -60,7 +60,7 @@ export async function retireEmailChallenge(scope: EmailScope, token?: string) {
   ));
 }
 
-export async function verifyEmailChallenge(scope: EmailScope, token: string | undefined, code: string, key: Key, sessionToken?: string) {
+export async function verifyEmailChallenge(scope: EmailScope, token: string | undefined, code: string, key: Key, sessionToken?: string, onVerified?: OnIdentityVerified) {
   if (!validOpaqueToken(token)) return { status: "expired" } as const;
   const hashed = tokenHash(token);
   return getDatabase().transaction(async tx => {
@@ -79,6 +79,7 @@ export async function verifyEmailChallenge(scope: EmailScope, token: string | un
     const session = await issueIdentitySession(tx, {
       scope, provider: "email", subject: row.email, email: row.email
     }, sessionToken);
+    await onVerified?.(tx, session.accountId);
     return { status: "verified", ...session } as const;
   });
 }

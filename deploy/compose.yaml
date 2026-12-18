@@ -56,6 +56,7 @@ services:
       RISH_AUTH_ORIGIN: ${RISH_AUTH_ORIGIN:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      RISH_PRICING_SETTINGS: ${RISH_PRICING_SETTINGS:-}
       HEALTH_URL: http://127.0.0.1:3000/api/health
   vendor:
     <<: *app

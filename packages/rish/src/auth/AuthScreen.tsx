@@ -69,12 +69,13 @@ export function VerificationScreen({
 }
 
 export function AccountScreen({
-  locale, email, signOut, vendor = false
+  locale, email, signOut, vendor = false, children
 }: {
   locale: Locale;
   email: string | null;
   signOut: FormAction;
   vendor?: boolean;
+  children?: ReactNode;
 }) {
   const copy = authCopy[locale];
   return (
@@ -84,6 +85,7 @@ export function AccountScreen({
       <form action={signOut}>
         <AuthButton variant="quiet" pendingLabel={copy.signingOut}>{copy.signOut}</AuthButton>
       </form>
+      {children}
       {!vendor && <Link className="auth-link" href="/">{copy.shop}</Link>}
     </AuthScreen>
   );

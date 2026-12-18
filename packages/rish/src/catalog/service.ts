@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, sql } from "drizzle-orm";
 import { getDatabase } from "@rish/db";
 import { categories, brands, products, variants, offers, inventory, listingEvents, specReports, offerPhotos } from "@rish/db/catalog-schema";
 import { shops } from "@rish/db/vendor-schema";
@@ -10,6 +10,7 @@ import { requireStaff } from "../backoffice/session";
 import { recordStaffAudit } from "../backoffice/audit";
 import { invalidSpecs, moderationAllowed, type OfferWrite, type StaffWrite, reportSchema } from "./contracts";
 import type { z } from "zod";
+import { publicOfferCondition as visible } from "./visibility";
 
 type Reader = ReturnType<typeof getDatabase> | IdentityTransaction;
 
@@ -38,7 +39,6 @@ async function photosFor(db: Reader, offerIds: string[]) {
     .orderBy(asc(offerPhotos.createdAt), asc(offerPhotos.id)) : [];
 }
 
-const visible = and(eq(offers.status, "approved"), isNull(shops.suspendedAt));
 export async function publicCatalog(productId?: string) {
   const { rows, photos } = await getDatabase().transaction(async tx => {
     const rows = await listingQuery(tx).where(and(visible, productId ? eq(products.id, productId) : undefined))

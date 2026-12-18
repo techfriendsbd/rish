@@ -8,6 +8,7 @@ type Database = ReturnType<typeof getDatabase>;
 export type IdentityTransaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 const sessionLifetime = 7 * 24 * 60 * 60 * 1000;
+export type OnIdentityVerified = (tx: IdentityTransaction, accountId: string) => Promise<void>;
 type Credential = Pick<typeof identities.$inferInsert, "scope" | "provider" | "subject" | "email">;
 
 // Call in the same transaction as successful proof consumption. Serialize first sign-ins for a credential.
@@ -19,12 +20,14 @@ export async function issueIdentitySession(tx: IdentityTransaction, credential: 
   ));
 
   let identityId = existing?.id;
-  if (!identityId) {
+  let accountId = existing?.accountId;
+  if (!identityId || !accountId) {
     const [account] = await tx.insert(accounts).values({ scope }).returning({ id: accounts.id });
     const [identity] = await tx.insert(identities).values({
       scope, provider, subject, accountId: account.id, email
     }).returning({ id: identities.id });
     identityId = identity.id;
+    accountId = account.id;
   } else if (email && email !== existing.email) {
     await tx.update(identities).set({ email }).where(eq(identities.id, identityId));
   }
@@ -38,7 +41,7 @@ export async function issueIdentitySession(tx: IdentityTransaction, credential: 
   const token = opaqueToken();
   const expiresAt = new Date(now + sessionLifetime);
   await tx.insert(sessions).values({ tokenHash: tokenHash(token), identityId, expiresAt });
-  return { token, expiresAt };
+  return { token, expiresAt, accountId };
 }
 
 export async function readIdentitySession(scope: IdentityScope, token: string | undefined): Promise<AppSession | null> {

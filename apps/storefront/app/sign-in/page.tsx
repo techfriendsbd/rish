@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { getCart } from "@rish/core/cart/service";
+import { cartCopy } from "@rish/core/cart/copy";
 import { getAppSession } from "@rish/core/auth";
 import { emailDeliveryMode, pendingEmail } from "@rish/core/auth/email";
 import { googleEnabled } from "@rish/core/auth/google";
@@ -9,7 +12,12 @@ const notices = ["googleFailure", "googleCancelled", "googleUnavailable", "guest
 
 export default async function SignIn({ searchParams }: { searchParams: Promise<{ notice?: string | string[] }> }) {
   const [{ locale }, session, query] = await Promise.all([getPreferences(), getAppSession("customer"), searchParams]);
-  if (session) return <AccountScreen locale={locale} email={session.email} signOut={signOutCustomer} />;
+  if (session) {
+    const { mergeNotice } = await getCart({ accountId: session.accountId });
+    return <AccountScreen locale={locale} email={session.email} signOut={signOutCustomer}>
+      {mergeNotice.length > 0 && <Link className="auth-link" href="/cart">{cartCopy[locale].reviewMerge}</Link>}
+    </AccountScreen>;
+  }
 
   return (
     <VerificationScreen locale={locale} send={sendCustomerCode} verify={verifyCustomerCode}
