@@ -180,7 +180,7 @@ export async function SearchResults({ locale, path, query }: SearchProps) {
           })}
         </ul>}
         {result.total ? <>
-          <ProductCards cards={result.results} locale={locale} area={area} earlier={(result.page - result.firstPage) * pageSize} />
+          <ProductCards cards={result.results} locale={locale} area={area} context={{ q: query.q, area: query.area }} earlier={(result.page - result.firstPage) * pageSize} />
           <Pagination locale={locale} path={path} query={query} result={result} />
         </> : <section className="store-state">
           <SearchX size={26} strokeWidth={1.6} aria-hidden />

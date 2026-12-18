@@ -43,7 +43,9 @@
     "./storefront/query": "./src/storefront/query.ts",
     "./storefront/search": "./src/storefront/search.ts",
     "./storefront/campaigns": "./src/storefront/campaigns.ts",
-    "./storefront/copy": "./src/storefront/copy.ts"
+    "./storefront/copy": "./src/storefront/copy.ts",
+    "./storefront/detail": "./src/storefront/detail.ts",
+    "./storefront/detail-contracts": "./src/storefront/detail-contracts.ts"
   },
   "dependencies": {
     "@rish/db": "workspace:*",

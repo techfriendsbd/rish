@@ -66,9 +66,10 @@ test("three-shop guest cart updates, previews fresh quotes, and preserves locali
   try {
     await page.goto(`/catalog/${fixture.productId}`);
     await matrix(page, origin, "add");
-    for (const card of await page.locator(".catalog-list > li").all()) {
-      await card.getByRole("button", { name: c.add }).click();
-      await expect(card.getByRole("status").filter({ hasText: c.added })).toBeVisible();
+    for (const offerId of fixture.offerIds) {
+      await page.locator(`[data-offer-id="${offerId}"]`).click();
+      await page.getByRole("button", { name: c.add, exact: true }).click();
+      await expect(page.locator(".detail-purchase").getByRole("status")).toHaveText(c.added);
     }
     const guest = (await (await page.request.get("/api/guest/session")).json()).guest;
     guestId = guest.id;

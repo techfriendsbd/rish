@@ -4,8 +4,8 @@ import { formatNumber, formatTaka, type Locale } from "@rish/core/i18n";
 import type { ProductCardData } from "@rish/core/storefront/search";
 import { storefrontCopy } from "@rish/core/storefront/copy";
 
-export function ProductCards({ cards, locale, area, earlier = 0 }: {
-  cards: ProductCardData[]; locale: Locale; area: string; earlier?: number;
+export function ProductCards({ cards, locale, area, earlier = 0, context }: {
+  cards: ProductCardData[]; locale: Locale; area: string; earlier?: number; context?: { q?: string; area?: string };
 }) {
   const copy = storefrontCopy[locale];
   const number = (n: number) => formatNumber(n, locale);
@@ -13,8 +13,12 @@ export function ProductCards({ cards, locale, area, earlier = 0 }: {
     {cards.map((card, index) => {
       const days = card.delivery?.days;
       const range = days && (days[0] === days[1] ? number(days[0]) : `${number(days[0])}–${number(days[1])}`);
+      const params = new URLSearchParams();
+      if (context?.q) params.set("q", context.q);
+      if (context?.area) params.set("area", context.area);
+      const href = `/catalog/${card.id}${params.size ? "?" + params : ""}`;
       return <li key={card.id} className="store-product" data-earlier={index < earlier ? "true" : undefined}>
-        <Link href={`/catalog/${card.id}`} className="store-product-link" prefetch={false}>
+        <Link href={href} className="store-product-link" prefetch={false}>
           <div className="store-product-photo">
             {card.photo ?
               // eslint-disable-next-line @next/next/no-img-element -- the approved upload endpoint serves the image

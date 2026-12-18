@@ -219,7 +219,8 @@ test("catalog definitions, shop offers, media, reports, review and suspension", 
     await matrix(shopper, "catalog", origin);
     await shopper.getByRole("link", { name: tag, exact: true }).click();
     await expect(shopper).toHaveURL(origin + "/catalog/" + productId);
-    const publicOffer = shopper.getByRole("listitem").filter({ has: shopper.getByRole("heading", { name: "Rish synthetic shop 2 " + tag + " · Standard", exact: true }) });
+    await shopper.locator(`[data-offer-id="${secondOffer.id}"]`).click();
+    const publicOffer = shopper.locator(".detail-specs");
     await matrix(shopper, "public-detail", origin, async locale => {
       await publicOffer.locator("summary").filter({ hasText: catalogCopy[locale].report }).click();
     });
@@ -228,7 +229,7 @@ test("catalog definitions, shop offers, media, reports, review and suspension", 
     await publicOffer.getByLabel(c.field, { exact: true }).selectOption("brand:power");
     await publicOffer.getByLabel(c.reportIssue, { exact: true }).fill(issue);
     await publicOffer.getByRole("button", { name: c.report, exact: true }).click();
-    await expect(publicOffer.getByRole("status")).toHaveText(c.reportSent);
+    await expect(publicOffer.locator(".detail-report").getByRole("status")).toHaveText(c.reportSent);
     expect((await write(shopper.context(), "/api/catalog/reports", { offerId: secondOffer.id, field: "power", source: "brand", reason: "Duplicate" })).status()).toBe(409);
     expect((await write(shopper.context(), "/api/catalog/reports", { offerId: secondOffer.id, field: "missing", source: "vendor", reason: "Invalid" })).status()).toBe(400);
     const queue = await successful(await moderator.request.get(staffApi));

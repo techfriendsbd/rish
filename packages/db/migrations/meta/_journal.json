@@ -50,6 +50,13 @@
       "when": 1797601030384,
       "tag": "0006_storefront_discovery",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797605459190,
+      "tag": "0007_product_detail",
+      "breakpoints": true
     }
   ]
 }

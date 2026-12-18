@@ -24,6 +24,7 @@ export const pricingSettingsSchema = z.object({
   areas,
   shopCoverage: z.record(z.uuid(), z.object({ standard: z.array(areaId), express: z.array(areaId) })),
   enabledPayments: z.array(paymentMethod),
+  shopDispatchCutoffs: z.record(z.uuid(), z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)).default({}),
   vouchers: z.record(voucherCode, z.object({
     scope: z.enum(["shop", "platform"]), shopIds: z.array(z.uuid()).optional(),
     minimumPoisha: money, discount
@@ -48,6 +49,7 @@ export const draftPricingSettings: PricingSettings = {
   },
   shopCoverage: {},
   enabledPayments: ["online", "cod"],
+  shopDispatchCutoffs: {},
   vouchers: {},
   promotions: {}
 };

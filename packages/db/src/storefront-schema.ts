@@ -47,3 +47,13 @@ export const shopOrigins = storefront.table("shop_origins", {
   shopId: uuid("shop_id").primaryKey().references(() => shops.id, { onDelete: "cascade" }),
   origin: text().notNull().references(() => shippingOrigins.slug)
 });
+
+// Populated by the verified review and fulfillment aggregation workflows.
+export const shopPerformance = storefront.table("shop_performance", {
+  shopId: uuid("shop_id").primaryKey().references(() => shops.id, { onDelete: "cascade" }),
+  ratingHundredths: smallint("rating_hundredths"),
+  onTimeDispatchBasisPoints: integer("on_time_dispatch_basis_points")
+}, table => [
+  check("shop_rating_range", sql`${table.ratingHundredths} between 100 and 500`),
+  check("shop_dispatch_range", sql`${table.onTimeDispatchBasisPoints} between 0 and 10000`)
+]);

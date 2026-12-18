@@ -23,7 +23,7 @@ async function lockCatalog(tx: IdentityTransaction) {
 function listingQuery(db: Reader) {
   return db.select({
     offer: offers, quantity: inventory.quantity, variant: variants, product: products, category: categories,
-    brand: brands.name, shop: { id: shops.id, name: shops.name, verified: shops.verified, official: shops.official,
+    brand: brands.name, shop: { id: shops.id, name: shops.name, verified: shops.verified, official: shops.official, policies: shops.policies, description: shops.description,
       suspendedAt: shops.suspendedAt }
   }).from(offers).innerJoin(inventory, eq(inventory.offerId, offers.id))
     .innerJoin(variants, eq(variants.id, offers.variantId))
@@ -57,7 +57,7 @@ export async function publicCatalog(productId?: string) {
     product, category, brand, variant: { id: variant.id, name: variant.name, brandSpecs: variant.brandSpecs, verificationSource: variant.verificationSource },
     offer: { id: offer.id, sku: offer.sku, pricePoisha: offer.pricePoisha, quantity, available: quantity > 0,
       photos: photosByOffer.get(offer.id) ?? [], vendorSpecs: offer.vendorSpecs },
-    shop: { id: shop.id, name: shop.name, verified: shop.verified, official: shop.official }
+    shop: { id: shop.id, name: shop.name, verified: shop.verified, official: shop.official, policies: shop.policies, description: shop.description }
   }));
 }
 
