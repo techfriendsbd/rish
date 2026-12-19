@@ -132,14 +132,24 @@ test("audited settings change new quotes, preserve placed orders and publish sch
 
 test("live marketplace settings and schedule read-only", async ({ browser, baseURL }) => {
   test.skip(!live, "Requires a designated read-only staff session.");
-  const { token } = JSON.parse(await readFile(live!, "utf8")) as { token: string };
+  test.setTimeout(180_000);
+  const { token, campaignId } = JSON.parse(await readFile(live!, "utf8")) as { token: string; campaignId?: string };
   const origin = baseURL!, context = await browser.newContext({ baseURL: origin });
   try {
     await auth(context, origin, "backoffice", token);
     const settings = await (await context.request.get("/backoffice/api/settings")).json();
     expect(settings.current.value.pricing.areas).toBeTruthy();
+    const cart = await (await context.request.get("/api/cart")).json();
+    expect(cart.deliverySettings.freeStandardFromPoisha).toBe(settings.current.value.pricing.freeStandardFromPoisha);
+    expect(cart.deliverySettings.areas).toEqual(settings.current.value.pricing.areas);
     const campaigns = await (await context.request.get("/backoffice/api/campaigns")).json();
     const schedule = await (await context.request.get("/api/campaigns")).json();
+    if (campaignId) {
+      const fixture = campaigns.rows.find((row: { id: string }) => row.id === campaignId);
+      expect(fixture?.fixture).toBe(true); expect(fixture?.published).toBe(true);
+      expect(schedule.nextChangeAt).toBeLessThanOrEqual(new Date(fixture.startsAt).getTime());
+      expect(schedule.campaigns.some((row: { id: string }) => row.id === campaignId)).toBe(false);
+    }
     for (const active of schedule.campaigns) expect(campaigns.rows.some((c: { id: string; published: boolean }) => c.id === active.id && c.published)).toBe(true);
     const page = await context.newPage();
     for (const route of ["settings", "campaigns", "reports"]) { await page.goto(`/backoffice/${route}`); await expect(page.getByRole("heading", { name: c[route as "settings" | "campaigns" | "reports"], exact: true }).first()).toBeVisible(); await review(page, origin, `live-${route}`); }
