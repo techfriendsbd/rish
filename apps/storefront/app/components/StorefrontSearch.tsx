@@ -7,14 +7,14 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import type { Locale } from "@rish/core/i18n";
 import { storefrontCopy } from "@rish/core/storefront/copy";
-import { maxQueryLength, readQuery } from "@rish/core/storefront/query";
+import { maxQueryLength, normalizedSearchTerm } from "@rish/core/storefront/query-text";
 
 type Suggestion = { label: string; href: string };
 
 export function StorefrontSearch({ locale }: { locale: Locale }) {
   const path = usePathname();
   const query = useSearchParams();
-  const value = path === "/search" || path === "/catalog" ? readQuery(query).q ?? "" : "";
+  const value = path === "/search" || path === "/catalog" ? normalizedSearchTerm(query.get("q")) : "";
   return <SearchField key={`${path}:${value}`} locale={locale} initial={value} />;
 }
 

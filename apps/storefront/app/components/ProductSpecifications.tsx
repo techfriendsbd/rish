@@ -5,7 +5,7 @@ import { Search } from "lucide-react";
 import { catalogCopy } from "@rish/core/catalog/copy";
 import { displaySpec } from "@rish/core/catalog/ui";
 import { formatNumber, type Locale } from "@rish/core/i18n";
-import { contextLabels, effectiveSpecs, normalizeSpecText, specMatches, type EffectiveSpec } from "@rish/core/storefront/detail-contracts";
+import { contextLabels, effectiveSpecs, normalizeSpecText, specMatches, type EffectiveSpec } from "@rish/core/storefront/detail-presentation";
 import type { DetailOffer } from "@rish/core/storefront/detail";
 import { detailCopy } from "./detail-copy";
 import { ReportForm } from "./ReportForm";

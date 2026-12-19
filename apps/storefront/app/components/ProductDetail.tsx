@@ -8,7 +8,7 @@ import { catalogCopy } from "@rish/core/catalog/copy";
 import { cartCopy } from "@rish/core/cart/copy";
 import { formatNumber, formatTaka, type Locale } from "@rish/core/i18n";
 import { displaySpec } from "@rish/core/catalog/ui";
-import { buyNowHref, effectiveSpecs } from "@rish/core/storefront/detail-contracts";
+import { buyNowHref, effectiveSpecs } from "@rish/core/storefront/detail-presentation";
 import type { DetailOffer, ProductDetailData } from "@rish/core/storefront/detail";
 import { CartForm } from "../cart/CartForm";
 import { ProductSpecifications } from "./ProductSpecifications";
@@ -20,10 +20,12 @@ function Gallery({ row, locale }: { row: DetailOffer; locale: Locale }) {
   const photo = row.offer.photos[index];
   return <div className="detail-gallery">
     <div className={photo ? "detail-media" : "detail-media detail-media-empty"}>{photo ?
-      // eslint-disable-next-line @next/next/no-img-element -- approved upload endpoint
-      <img src={`${photo.url}?w=640`} srcSet={[320, 640, 960, 1280].map(width => `${photo.url}?w=${width} ${width}w`).join(", ")} sizes="(max-width: 760px) 92vw, 560px" alt={row.product.name + " · " + row.variant.name} width={600} height={600} /> :
+      <picture><source media="(max-width: 760px)" srcSet={`${photo.url}?w=320 320w, ${photo.url}?w=480 480w`} sizes="92vw" />
+        {/* eslint-disable-next-line @next/next/no-img-element -- responsive approved upload endpoint */}
+        <img src={`${photo.url}?w=640`} srcSet={[640, 960, 1280].map(width => `${photo.url}?w=${width} ${width}w`).join(", ")} sizes="560px" alt={row.product.name + " · " + row.variant.name} width={600} height={600} fetchPriority="high" loading="eager" /></picture> :
       <div className="detail-no-photo"><Package size={48} strokeWidth={1.25} aria-hidden /><span>{c.noPhoto}</span></div>}
     </div>
+    {photo && <a className="detail-full-photo" href={photo.url} target="_blank" rel="noopener noreferrer">{locale === "en" ? "View full photo" : "সম্পূর্ণ ছবি দেখুন"}</a>}
     {row.offer.photos.length > 1 && <div className="detail-thumbnails">{row.offer.photos.map((candidate, i) =>
       <button type="button" key={candidate.id} aria-label={c.photo + " " + formatNumber(i + 1, locale)}
         aria-pressed={i === index} onClick={() => setIndex(i)}>

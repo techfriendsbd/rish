@@ -551,3 +551,6 @@
 .account-delete input { width: 1.125rem; height: 1.125rem; flex: none; accent-color: var(--accent); }
 .account-delete button { color: var(--danger); background: var(--surface); border: 1px solid var(--danger); min-height: var(--control-size); font: inherit; font-weight: 600; }
 .account-delete button:disabled { opacity: .65; }
+
+.store-product-photo picture, .detail-media picture { display: block; width: 100%; height: 100%; min-height: 0; }
+.detail-full-photo { display: inline-flex; align-items: center; min-height: var(--control-size); font-size: .875rem; }

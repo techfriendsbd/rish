@@ -1,10 +1,10 @@
 import { z } from "zod";
 
-export const sorts = ["relevance", "price-asc", "price-desc", "rating", "newest"] as const;
+import { maxQueryLength, normalizedSearchTerm, sorts } from "./query-text";
+export { maxQueryLength, sorts } from "./query-text";
 export const deliveryFilters = ["standard", "express", "free"] as const;
 export const starFilters = ["3", "4", "5"] as const;
 export const pageSize = 12;
-export const maxQueryLength = 120;
 
 const slug = z.string().max(80).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const queryFields = {
@@ -37,7 +37,7 @@ export function readQuery(raw: PageQuery | URLSearchParams): SearchQuery {
     let value = raw instanceof URLSearchParams ? raw.get(key) : raw[key];
     if (typeof value !== "string") continue;
     if (key === "min" || key === "max") value = value.trim().replace(/[০-৯]/g, digit => String(digits.indexOf(digit)));
-    if (key === "q") value = value.trim().slice(0, maxQueryLength);
+    if (key === "q") value = normalizedSearchTerm(value);
     const parsed = queryFields[key].safeParse(value);
     if (parsed.success && parsed.data) Object.assign(query, { [key]: parsed.data });
   }

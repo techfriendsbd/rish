@@ -48,6 +48,8 @@ test("installable Storefront falls back offline without caching private pages", 
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
   const cdp = await context.newCDPSession(page); const manifests = await cdp.send("Page.getAppManifest");
   expect(manifests.errors.filter(e => e.critical)).toEqual([]);
+  const installability = await cdp.send("Page.getInstallabilityErrors");
+  expect(installability.installabilityErrors).toEqual([]);
   await page.goto("/sign-in");
   const cached = await page.evaluate(async () => (await (await caches.open("rish-offline-v1")).keys()).map(request => new URL(request.url).pathname));
   expect(cached).toEqual(["/offline.html"]);
@@ -155,7 +157,7 @@ test("measure home, category and product on simulated mid-range Android and 4G",
   const fixture = await createDetailFixture(), results: unknown[] = [];
   try {
     // Use a deterministic, moderately detailed synthetic image in the isolated catalog.
-    const sharp = createRequire(new URL("../apps/storefront/package.json", import.meta.url))("sharp") as typeof import("../apps/storefront/node_modules/sharp").default;
+    const sharp = createRequire(join(process.cwd(), "apps/storefront/package.json"))("sharp") as typeof import("../apps/storefront/node_modules/sharp").default;
     const width = 1200, height = 900, pixels = Buffer.alloc(width * height * 3);
     for (let i = 0; i < pixels.length; i++) pixels[i] = (i * 17 ^ Math.floor(i / (width * 3)) * 31 ^ i >> 7) & 255;
     const jpeg = await sharp(pixels, { raw: { width, height, channels: 3 } }).jpeg({ quality: 78 }).toBuffer();

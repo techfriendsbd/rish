@@ -71,7 +71,9 @@
     "./marketplace/reports": "./src/marketplace/reports.ts",
     "./auth/delete-customer": "./src/auth/delete-customer.ts",
     "./storefront/seo": "./src/storefront/seo.ts",
-    "./observability": "./src/observability/commerce.ts"
+    "./observability": "./src/observability/commerce.ts",
+    "./storefront/query-text": "./src/storefront/query-text.ts",
+    "./storefront/detail-presentation": "./src/storefront/detail-presentation.ts"
   },
   "dependencies": {
     "@rish/db": "workspace:*",

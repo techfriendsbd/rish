@@ -4,7 +4,8 @@ import { SlidersHorizontal, X } from "lucide-react";
 import { useId, useRef, type ReactNode } from "react";
 import type { Locale } from "@rish/core/i18n";
 import { storefrontCopy } from "@rish/core/storefront/copy";
-import { sorts, type SearchQuery } from "@rish/core/storefront/query";
+import { sorts } from "@rish/core/storefront/query-text";
+import type { SearchQuery } from "@rish/core/storefront/query";
 
 export function FilterDialog({ locale, count, children }: { locale: Locale; count: string; children: ReactNode }) {
   const copy = storefrontCopy[locale];

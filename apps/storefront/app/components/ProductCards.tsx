@@ -21,8 +21,9 @@ export function ProductCards({ cards, locale, area, earlier = 0, context }: {
         <Link href={href} className="store-product-link" prefetch={false}>
           <div className="store-product-photo">
             {card.photo ?
-              // eslint-disable-next-line @next/next/no-img-element -- the approved upload endpoint serves the image
-              <img src={`${card.photo}?w=320`} srcSet={[320, 480, 640].map(width => `${card.photo}?w=${width} ${width}w`).join(", ")} sizes="(max-width: 640px) 45vw, 280px" width={240} height={180} alt="" loading={index < 2 && earlier === 0 ? "eager" : "lazy"} decoding="async" />
+              <picture><source media="(max-width: 640px)" srcSet={`${card.photo}?w=160 160w, ${card.photo}?w=320 320w`} sizes="45vw" />
+                {/* eslint-disable-next-line @next/next/no-img-element -- responsive approved upload endpoint */}
+                <img src={`${card.photo}?w=320`} srcSet={[320, 480, 640].map(width => `${card.photo}?w=${width} ${width}w`).join(", ")} sizes="280px" width={240} height={180} alt="" loading={index < 2 && earlier === 0 ? "eager" : "lazy"} fetchPriority={index === 0 && earlier === 0 ? "high" : "auto"} decoding="async" /></picture>
               : <Package size={30} strokeWidth={1.25} aria-hidden />}
           </div>
           <span className="store-product-name">{card.title}</span>
