@@ -48,10 +48,10 @@ export type Issue = "policy_review" | "payment_mismatch" | "payment_exception" |
 
 export function balanceEligibility(input: {
   placed: boolean; state: ParcelState; deliveredAt: Date | null; returnWindowDays: number;
-  fundsAt: Date | null; policyAt: Date | null; adjustmentAt: Date | null; returnDecisionAt: Date | null;
+  fundsAt: Date | null; policyAt: Date | null; adjustmentAt: Date | null; resolutionAt: Date | null;
   issues: Issue[]; netPoisha: number; prepared: boolean;
 }, now: Date) {
-  const { placed, state, deliveredAt, returnWindowDays, fundsAt, policyAt, adjustmentAt, returnDecisionAt, issues, netPoisha, prepared } = input;
+  const { placed, state, deliveredAt, returnWindowDays, fundsAt, policyAt, adjustmentAt, resolutionAt, issues, netPoisha, prepared } = input;
   if (!placed) return { balanceState: "pending_payment" as BalanceState, eligibleAt: null };
   if (issues.length) return { balanceState: "review" as BalanceState, eligibleAt: null };
   if (state === "cancelled" || state === "returned") return { balanceState: "reversed" as BalanceState, eligibleAt: null };
@@ -59,7 +59,7 @@ export function balanceEligibility(input: {
     return { balanceState: "held" as BalanceState, eligibleAt: null };
   // The buyer can still request a return at the precise end of the window.
   const eligibleAt = new Date(Math.max(deliveredAt.getTime() + returnWindowDays * 86_400_000 + 1,
-    fundsAt.getTime(), policyAt.getTime(), adjustmentAt?.getTime() ?? 0, returnDecisionAt?.getTime() ?? 0));
+    fundsAt.getTime(), policyAt.getTime(), adjustmentAt?.getTime() ?? 0, resolutionAt?.getTime() ?? 0));
   return { balanceState: (eligibleAt > now ? "held" : netPoisha <= 0 ? "reversed" : prepared ? "prepared" : "eligible") as BalanceState, eligibleAt };
 }
 

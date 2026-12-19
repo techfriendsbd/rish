@@ -46,10 +46,10 @@ async function loadLedger(db: Reader, now: Date, shopId?: string) {
     parcelIds.length ? db.select().from(adjustments).where(inArray(adjustments.parcelId, parcelIds)).orderBy(desc(adjustments.createdAt)) : [],
     parcelIds.length ? db.select({ id: parcelEvents.id, parcelId: parcelEvents.parcelId, kind: parcelEvents.kind, createdAt: parcelEvents.createdAt })
       .from(parcelEvents).where(and(inArray(parcelEvents.parcelId, parcelIds),
-        inArray(parcelEvents.kind, ["deliver", "cancel", "receive_return", "decline_return", "approve_refund", "record_refund"]))).orderBy(desc(parcelEvents.createdAt)) : [],
+        inArray(parcelEvents.kind, ["deliver", "cancel", "receive_return", "decline_return", "clear_exception", "approve_refund", "record_refund"]))).orderBy(desc(parcelEvents.createdAt)) : [],
     categoriesFor(db, rows.filter(row => !row.parcel.settlementSnapshot).flatMap(row => row.parcel.lines.map(line => line.productId)))
   ]);
-  const exceptions = attempts.length ? await db.select({ attemptId: paymentExceptions.attemptId, reviewed: exceptionReviews.exceptionId })
+  const exceptions = attempts.length ? await db.select({ attemptId: paymentExceptions.attemptId, reviewed: exceptionReviews.exceptionId, reviewedAt: exceptionReviews.reviewedAt })
     .from(paymentExceptions).leftJoin(exceptionReviews, eq(exceptionReviews.exceptionId, paymentExceptions.id))
     .where(inArray(paymentExceptions.attemptId, attempts.map(a => a.id))) : [];
   const totalsByOrder = new Map(totals.map(row => [row.orderId, row.total]));
@@ -60,7 +60,8 @@ async function loadLedger(db: Reader, now: Date, shopId?: string) {
     const related = attempts.filter(a => a.orderId === row.orderId);
     const confirmed = related.filter(a => a.status === "paid");
     const payment = confirmed.length === 1 ? confirmed[0] : null;
-    const onlineMatched = Boolean(payment && payment.amountPoisha === orderTotal && payment.currency === currency &&
+    const relatedExceptions = exceptions.filter(e => related.some(a => a.id === e.attemptId));
+    const onlineMatched = Boolean(payment && payment.amountPoisha === orderTotal && payment.currency === currency && payment.method === method &&
       currency === "BDT" && payment.validationId && payment.bankTransactionId && payment.validatedAt && placed);
     const remittances = collections.filter(c => c.parcelId === parcel.id).sort((a, b) => a.provider.localeCompare(b.provider) || a.reference.localeCompare(b.reference));
     const collected = cod ? sum(remittances, c => c.amountPoisha) : onlineMatched ? parcel.totalPoisha : 0;
@@ -75,7 +76,7 @@ async function loadLedger(db: Reader, now: Date, shopId?: string) {
     if (placed) {
       if (!parcel.settlementSnapshot) issues.push("policy_review");
       if (!cod && !onlineMatched) issues.push("payment_mismatch");
-      if (!cod && exceptions.some(e => related.some(a => a.id === e.attemptId) && !e.reviewed)) issues.push("payment_exception");
+      if (!cod && relatedExceptions.some(e => !e.reviewed)) issues.push("payment_exception");
       if (cod && parcel.deliveredAt && collected !== parcel.totalPoisha)
         issues.push(collected === 0 ? "cod_missing" : collected < parcel.totalPoisha ? "cod_under" : "cod_over");
       if (cod && !parcel.deliveredAt && collected > 0) issues.push("cod_over");
@@ -97,7 +98,9 @@ async function loadLedger(db: Reader, now: Date, shopId?: string) {
       : onlineMatched ? payment!.validatedAt : null;
     const eligibility = balanceEligibility({ placed, state: parcel.fulfillmentState, deliveredAt: parcel.deliveredAt, returnWindowDays: parcel.returnWindowDays,
       fundsAt, policyAt: parcel.settlementSnapshot ? new Date(snapshot.capturedAt) : null,
-      adjustmentAt: latest(parcelChanges.map(c => c.createdAt)), returnDecisionAt: parcelEvents.find(e => e.kind === "decline_return")?.createdAt ?? null,
+      adjustmentAt: latest(parcelChanges.map(c => c.createdAt)),
+      resolutionAt: latest([...parcelEvents.filter(e => e.kind === "decline_return" || e.kind === "clear_exception").map(e => e.createdAt),
+        ...relatedExceptions.map(e => e.reviewedAt)]),
       issues, netPoisha: amounts.netPoisha, prepared: Boolean(entry) }, now);
     return { parcelId: parcel.id, orderId: row.orderId, shopId: parcel.shopId, shopName: parcel.shopName,
       placedAt: row.placedAt, placed, fulfillmentState: parcel.fulfillmentState, paymentMethod: method,

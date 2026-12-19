@@ -132,13 +132,14 @@ test("multi-shop finance reconciliation, refunds, remittances and idempotent wee
     const firstCollection = { action: "record_cod", parcelId: cod.parcels[0].id, provider: "Fixture courier", reference: ref("first"), amountPoisha: part };
     const collectionPage = await staff.newPage();
     await collectionPage.goto("/backoffice/finance?view=cod");
-    await collectionPage.locator("summary").filter({ hasText: c.recordCod }).first().click();
-    await collectionPage.getByLabel(c.parcel, { exact: true }).fill(cod.parcels[0].id);
-    await collectionPage.getByLabel(c.provider, { exact: true }).fill(firstCollection.provider);
-    await collectionPage.getByLabel(c.reference, { exact: true }).fill(firstCollection.reference);
-    await collectionPage.getByLabel(c.amount, { exact: true }).fill((part / 100).toFixed(2));
+    const collectionForm = collectionPage.locator(".finance-action").first();
+    await collectionForm.locator("summary").click();
+    await collectionForm.getByLabel(c.parcel, { exact: true }).fill(cod.parcels[0].id);
+    await collectionForm.getByLabel(c.provider, { exact: true }).fill(firstCollection.provider);
+    await collectionForm.getByLabel(c.reference, { exact: true }).fill(firstCollection.reference);
+    await collectionForm.getByLabel(c.amount, { exact: true }).fill((part / 100).toFixed(2));
     const savedCollection = collectionPage.waitForResponse(r => r.url().endsWith("/api/finance") && r.request().method() === "POST");
-    await collectionPage.getByRole("button", { name: c.recordCod, exact: true }).click();
+    await collectionForm.getByRole("button", { name: c.recordCod, exact: true }).click();
     const collectionResponse = await savedCollection;
     expect(collectionResponse.ok(), await collectionResponse.text()).toBe(true);
     const first = await collectionResponse.json();
@@ -174,6 +175,7 @@ test("multi-shop finance reconciliation, refunds, remittances and idempotent wee
     await db`update rish_finance.cod_collections set recorded_at = ${oldDelivery}, matched_at = ${oldDelivery}
       where parcel_id = ${cod.parcels[0].id}`;
     await db`update rish_finance.adjustments set created_at = ${oldAdjustment} where id = ${adjusted.id}`;
+    await db`update rish_finance.payment_exception_reviews set reviewed_at = ${oldAdjustment} where exception_id = ${exception.exception.id}`;
     // A prior payment/parcel has no policy snapshot until staff explicitly confirms it.
     await db`update rish_order.sub_orders set settlement_snapshot = null where id = ${cod.parcels[2].id}`;
     expect((await getStaff(staff)).rows.find(r => r.parcelId === cod.parcels[2].id)?.issues).toContain("policy_review");

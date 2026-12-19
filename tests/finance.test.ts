@@ -38,7 +38,7 @@ describe("draft finance policy", () => {
   it("releases an individual parcel strictly after its return window and funding", () => {
     const deliveredAt = new Date("2026-12-12T12:00:00Z");
     const input = { placed: true, state: "delivered" as const, deliveredAt, returnWindowDays: 7, fundsAt: deliveredAt, policyAt: deliveredAt,
-      adjustmentAt: null, returnDecisionAt: null, issues: [], netPoisha: 100_000, prepared: false };
+      adjustmentAt: null, resolutionAt: null, issues: [], netPoisha: 100_000, prepared: false };
     expect(balanceEligibility(input, now).balanceState).toBe("held");
     expect(balanceEligibility(input, new Date(now.getTime() + 1)).balanceState).toBe("eligible");
     expect(balanceEligibility({ ...input, fundsAt: null }, new Date(now.getTime() + 1)).balanceState).toBe("held");
