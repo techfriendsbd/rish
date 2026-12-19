@@ -112,7 +112,7 @@
 .market-page h2 { font-size: 1.25rem; margin: 0; }
 .market-page h3 { font: 600 1rem/1.5 var(--font-body); margin: 0; }
 .market-page p { max-width: 72ch; line-height: 1.6; }
-.market-form { max-width: 60rem; }
+.market-form { max-width: 60rem; margin-block-start: .8rem; }
 .market-form fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: .9rem; }
 .market-form label { min-width: 0; display: grid; gap: .35rem; font-size: .9rem; font-weight: 600; }
 .market-form input:not([type="checkbox"]), .market-form textarea, .market-form select { width: 100%; min-width: 0; min-height: var(--control-size); background: var(--surface); color: var(--ink); border: 1px solid var(--control-line); padding: .6rem .7rem; font: inherit; border-radius: 0; }
@@ -123,6 +123,7 @@
 .market-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
 .market-section { margin-block: 1.8rem; display: grid; gap: .8rem; }
 .market-section p { margin: 0; }
+.market-form .market-section { margin-block: .5rem; }
 .market-row { border-top: 1px solid var(--line); padding-block: .9rem; display: grid; gap: .8rem; }
 .market-row-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .75rem; }
 .market-add { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
@@ -137,6 +138,7 @@
 .market-history summary { cursor: pointer; color: var(--accent); font-weight: 600; padding-block: .5rem; }
 .market-history pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8rem; color: var(--muted); }
 .market-campaign-list li, .market-products li, .market-report-list li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
+.market-products li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 .market-report-list li { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); }
 .market-campaign-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, .65fr); gap: 2rem; align-items: start; }
 .market-preview { position: sticky; top: 1rem; }

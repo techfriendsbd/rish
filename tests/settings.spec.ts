@@ -103,15 +103,16 @@ test("audited settings change new quotes, preserve placed orders and publish sch
     expect((await schedule()).some((row: { id: string; productIds: string[] }) => row.id === created.id && row.productIds.includes(fixture.productId))).toBe(true);
     const store = await buyer.newPage(); await store.goto("/"); await expect(store.getByRole("heading", { name: campaign.title.en })).toBeVisible();
     await db`update rish_storefront.campaigns set ends_at=now()+interval '4 seconds' where id=${created.id}`;
-    await store.reload(); await expect(store.getByRole("heading", { name: campaign.title.en })).toHaveCount(0, { timeout: 15_000 });
-    expect((await schedule()).some((r: { id: string }) => r.id === created.id)).toBe(false); await store.close();
+    await store.reload(); await expect(store.getByRole("heading", { name: campaign.title.en })).toBeVisible();
+    await expect.poll(async () => (await schedule()).some((r: { id: string }) => r.id === created.id), { timeout: 15_000 }).toBe(false);
+    await expect(store.getByRole("heading", { name: campaign.title.en })).toHaveCount(0, { timeout: 15_000 }); await store.close();
     for (const tab of ["delivery", "settlement", "ranking", "history"]) { await page.goto(`/backoffice/settings?view=${tab}`); await review(page, origin, `settings-${tab}`); }
     await page.goto(`/backoffice/campaigns?id=${created.id}`); await review(page, origin, "campaign-preview");
     await page.goto("/backoffice/reports"); await review(page, origin, "reports");
     await page.goto("/backoffice/settings?view=ranking");
     await review(page, origin, "invalid-ranking", async locale => { const copy = marketplaceCopy[locale];
       for (const key of ["price", "rating", "dispatch", "stock", "verification"] as const) await page.getByLabel(copy[key], { exact: true }).fill("0");
-      await page.getByLabel(copy.reason).fill("Invalid fixture"); await page.getByRole("button", { name: copy.save, exact: true }).click(); await expect(page.getByRole("alert")).toHaveText(copy.invalid);
+      await page.getByLabel(copy.reason).fill("Invalid fixture"); await page.getByRole("button", { name: copy.save, exact: true }).click(); await expect(page.locator(".market-error")).toHaveText(copy.invalid);
     });
     expect((await db`select count(*)::int as n from rish_backoffice.audit where actor_account_id=${credentials.staffIds[0]} and action in ('settings.update','campaign.save','report.export')`)[0].n).toBe(6);
   } finally {
