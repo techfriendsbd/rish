@@ -74,6 +74,7 @@ async function matrix(page: Page, origin: string, name: string, expand?: (locale
     })).toBe(true);
     const scan = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
     expect(scan.violations.map(v => ({ id: v.id, nodes: v.nodes.map(n => n.target) }))).toEqual([]);
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: join(reviewDir, `${name}-${width}-${locale}-${theme}.png`), fullPage: true });
   }
   await page.context().addCookies([{ name: "rish_locale", value: "en", url: origin }, { name: "rish_theme", value: "day", url: origin }]);
@@ -170,6 +171,15 @@ test("multi-shop parcel timeline, recovery, returns, review and support", async 
     expect((await post(buyer, origin, buyerPath(2), { action: "review", offerId: fixture.offerIds[0], rating: 5, body: "Other shop" })).status()).toBe(409);
     expect((await post(buyer, origin, buyerPath(2), { action: "review", offerId: fixture.offerIds[2], rating: 4, body: "Designated verified review" })).ok()).toBe(true);
     expect((await post(buyer, origin, buyerPath(2), { action: "review", offerId: fixture.offerIds[2], rating: 5, body: "Duplicate" })).status()).toBe(409);
+    const publicReview = await other.request.get("/api/catalog/" + fixture.productId + "?detail=1");
+    expect(publicReview.ok()).toBe(true);
+    const product = await publicReview.json();
+    expect(product.ratingCount).toBe(1);
+    expect(product.rating).toBe(400);
+    const productPage = await other.newPage();
+    await productPage.goto("/catalog/" + fixture.productId);
+    await expect(productPage.getByText("Designated verified review", { exact: true })).toBeVisible();
+    await productPage.close();
     await buyerPage.reload();
     await expect(buyerPage.getByRole("link", { name: c.track }).or(buyerPage.getByRole("link", { name: fulfillmentCopy.bn.track }))).toHaveAttribute("href", "https://tracking.example.invalid/001");
     await matrix(buyerPage, origin, "buyer-delivered", async locale => {
@@ -260,7 +270,7 @@ test("multi-shop parcel timeline, recovery, returns, review and support", async 
       guests.push((await (await other.request.get("/api/guest/session")).json()).guest.id);
       await recovered.getByLabel(c.code, { exact: true }).fill(code === "000000" ? "000001" : "000000");
       await recovered.getByRole("button", { name: c.verify, exact: true }).click();
-      await expect(recovered.getByRole("alert")).toHaveText(c.recoveryError);
+      await expect(recovered.locator(".fulfillment-recovery").getByRole("alert")).toHaveText(c.recoveryError);
       await recovered.getByLabel(c.code, { exact: true }).fill(code);
       await recovered.getByRole("button", { name: c.verify, exact: true }).click();
       await expect(recovered).toHaveURL(receipt);
