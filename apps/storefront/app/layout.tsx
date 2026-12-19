@@ -3,6 +3,7 @@ import { Bell } from "lucide-react";
 import { Suspense } from "react";
 import { storefrontCopy } from "@rish/core/storefront/copy";
 import { SearchField, StorefrontSearch } from "./components/StorefrontSearch";
+import { Installable } from "./components/Installable";
 import { StorefrontNav } from "./components/StorefrontNav";
 import { currentCartOwner } from "@rish/core/cart";
 import { getCartCount } from "@rish/core/cart/service";
@@ -48,5 +49,5 @@ export default async function Layout({ children }: { children: ReactNode }) {
         <span className="cart-header-label">{cartCopy[locale].title}{" "}</span>
         {count !== null && <span className="cart-header-count">{l.number(count)}</span>}
       </Link>
-    </>}>{children}</AppShell>;
+    </>}><Installable />{children}</AppShell>;
 }

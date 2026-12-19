@@ -5,6 +5,7 @@ import { orders, subOrders, supportCases } from "@rish/db/order-schema";
 import { staffAccounts } from "@rish/db/backoffice-schema";
 import { allows, StaffError } from "../backoffice/contracts";
 import { requireStaff } from "../backoffice/session";
+import { launchMetrics } from "../observability/metrics";
 import { recordStaffAudit } from "../backoffice/audit";
 import type { IdentityTransaction } from "../auth/identity-store";
 
@@ -42,7 +43,7 @@ async function operationsReport(tx: IdentityTransaction) {
     owner[record.status]++;
     workload.set(key, owner);
   }
-  return { exceptions, cases, open: cases.filter(r => r.status === "open").length, resolved: cases.filter(r => r.status === "resolved").length,
+  return { exceptions, cases, metrics: await launchMetrics(tx), open: cases.filter(r => r.status === "open").length, resolved: cases.filter(r => r.status === "resolved").length,
     workload: [...workload.values()].sort((a, b) => b.open - a.open) };
 }
 

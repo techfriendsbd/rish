@@ -1,5 +1,7 @@
 "use client";
 
+import { traceJourney } from "./journey";
+
 import { Search } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useState } from "react";
@@ -46,6 +48,7 @@ export function SearchField({ locale, initial = "", autocomplete = true }: { loc
   }, [autocomplete, locale, open, term]);
 
   function choose(option: Suggestion) {
+    traceJourney("search");
     setOpen(false);
     setValue(option.label);
     router.push(option.href);

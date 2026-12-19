@@ -5,6 +5,7 @@ import { getPreferences } from "@rish/core/server-preferences";
 import { workloadReport } from "@rish/core/marketplace/reports";
 import { formatDate, formatNumber } from "@rish/core/i18n";
 import { AccessFrame, PermissionDenied } from "../components/AccessFrame";
+import { LaunchMetrics } from "../components/LaunchMetrics";
 import { marketplaceCopy } from "../components/MarketplaceCopy";
 
 export default async function ReportsPage() {
@@ -27,5 +28,6 @@ export default async function ReportsPage() {
       <h3>{c.workload}</h3>{data.operations.workload.length ? <ul className="market-report-list">{data.operations.workload.map((row, index) => <li key={index}><bdi>{row.owner ?? c.unassigned}</bdi><span>{c.open} · {n(row.open)}</span><span>{c.resolved} · {n(row.resolved)}</span></li>)}</ul> : <p>{c.noData}</p>}
       {data.operations.exceptions.length > 50 && <p>{c.showMore}</p>}
     </section>}
+    {data.operations && <LaunchMetrics locale={locale} metrics={data.operations.metrics} />}
   </section></AccessFrame>;
 }

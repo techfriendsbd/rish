@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { publicProductName } from "@rish/core/storefront/seo";
 import { readProductDetail } from "@rish/core/storefront/detail";
 import { getPreferences } from "@rish/core/server-preferences";
 import { uuidSchema } from "@rish/core/vendor/http";
@@ -10,7 +11,8 @@ import { detailCopy } from "../../components/detail-copy";
 
 export async function generateMetadata({ params }: PageProps<"/catalog/[id]">): Promise<Metadata> {
   const { id } = await params;
-  return { alternates: { canonical: `https://rish.bd/catalog/${id}` } };
+  const name = uuidSchema.safeParse(id).success ? await publicProductName(id).catch(() => undefined) : undefined;
+  return name ? { title: `${name} | Rish`, description: `${name} · Rish`, alternates: { canonical: `https://rish.bd/catalog/${id}` }, robots: { index: true, follow: true } } : { robots: { index: false, follow: true } };
 }
 
 export default async function Page({ params, searchParams }: PageProps<"/catalog/[id]">) {

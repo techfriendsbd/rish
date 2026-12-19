@@ -8,7 +8,7 @@ import { marketplaceCopy } from "./MarketplaceCopy";
 import { MarketplaceForm } from "./MarketplaceForm";
 
 type Campaign = Omit<CampaignChange, "reason" | "startsAt" | "endsAt"> & { startsAt: Date; endsAt: Date };
-const dhakaInput = (value: Date) => new Date(value.getTime() + 6 * 3600_000).toISOString().slice(0, 16);
+const dhakaInput = (value: Date) => new Date(value.getTime() + 6 * 3600_000).toISOString().slice(0, 19);
 export function CampaignEditor({ initial, products, locale, editable }: { initial: Campaign | null; products: { id: string; name: string }[]; locale: Locale; editable: boolean }) {
   const c = marketplaceCopy[locale], router = useRouter();
   const [record, setRecord] = useState(() => ({
@@ -26,8 +26,8 @@ export function CampaignEditor({ initial, products, locale, editable }: { initia
         <label>{language === "en" ? c.titleEn : c.titleBn}<input lang={language} required maxLength={120} value={record.title[language]} onChange={e => setRecord({ ...record, title: { ...record.title, [language]: e.target.value } })} /></label>
         <label>{language === "en" ? c.descriptionEn : c.descriptionBn}<textarea lang={language} required rows={3} maxLength={500} value={record.description[language]} onChange={e => setRecord({ ...record, description: { ...record.description, [language]: e.target.value } })} /></label>
       </section>)}
-      <div className="market-grid"><label>{c.start}<input type="datetime-local" required value={record.startsAt} onChange={e => setRecord({ ...record, startsAt: e.target.value })} /></label>
-        <label>{c.end}<input type="datetime-local" required value={record.endsAt} onChange={e => setRecord({ ...record, endsAt: e.target.value })} /></label></div>
+      <div className="market-grid"><label>{c.start}<input type="datetime-local" step={1} required value={record.startsAt} onChange={e => setRecord({ ...record, startsAt: e.target.value })} /></label>
+        <label>{c.end}<input type="datetime-local" step={1} required value={record.endsAt} onChange={e => setRecord({ ...record, endsAt: e.target.value })} /></label></div>
       <label className="market-check"><input type="checkbox" checked={record.published} onChange={e => setRecord({ ...record, published: e.target.checked })} />{c.published}</label>
       <label className="market-check"><input type="checkbox" checked={record.fixture} onChange={e => setRecord({ ...record, fixture: e.target.checked })} />{c.fixture}</label><p className="bo-muted">{c.confirmContent}</p>
       <section className="market-section"><h3>{c.products}</h3><ol className="market-products">{record.productIds.map(id => <li key={id}><span>{products.find(p => p.id === id)?.name ?? id}</span><button className="bo-button bo-button-secondary" type="button" onClick={() => setRecord({ ...record, productIds: record.productIds.filter(p => p !== id) })}>{c.remove}</button></li>)}</ol>

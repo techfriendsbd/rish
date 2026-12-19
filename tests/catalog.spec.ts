@@ -173,6 +173,7 @@ test("catalog definitions, shop offers, media, reports, review and suspension", 
     const photo = vendorState.photos[0];
     const publicPhoto = "/api/catalog/photos/" + photo.id;
     expect((await request.get(publicPhoto)).status()).toBe(404);
+    expect((await request.get(publicPhoto + "?w=320")).status()).toBe(404);
     expect((await second.request.get("/vendor/api/shops/" + shop2 + "/photos/" + photo.id)).status()).toBe(404);
     expect((await reader.request.get("/backoffice/api/catalog/photos/" + photo.id)).status()).toBe(200);
 
@@ -252,6 +253,7 @@ test("catalog definitions, shop offers, media, reports, review and suspension", 
     offer = await successful(await moderate("approved"));
     offer = await successful(await moderate("unpublished"));
     expect((await request.get(publicPhoto)).status()).toBe(404);
+    expect((await request.get(publicPhoto + "?w=320")).status()).toBe(404);
     offer = await successful(await moderate("approved"));
 
     await adminPage.goto("/backoffice/catalog?view=shops");
@@ -261,6 +263,7 @@ test("catalog definitions, shop offers, media, reports, review and suspension", 
     });
     await successful(await staffWrite({ action: "suspend", shopId: shop, suspended: true, reason: "Fixture suspension" }));
     expect((await request.get(publicPhoto)).status()).toBe(404);
+    expect((await request.get(publicPhoto + "?w=320")).status()).toBe(404);
     expect((await successful(await request.get(detailApi))).length).toBe(1);
     expect((await first.request.get(vendorApi)).status()).toBe(403);
     expect((await write(first, vendorApi, create)).status()).toBe(403);

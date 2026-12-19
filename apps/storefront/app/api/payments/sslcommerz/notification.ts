@@ -1,3 +1,4 @@
+import { recordCommerceOutcome } from "@rish/core/observability";
 import { handlePaymentNotification } from "@rish/core/payments";
 import { vendorJson } from "@rish/core/vendor/http";
 
@@ -29,11 +30,12 @@ export async function notification(request: Request, result: "success" | "fail" 
       fields.getAll("tran_id").length !== 1 || fields.getAll("val_id").length > 1) return vendorJson({ error: "invalid" }, 400);
   try {
     const response = await handlePaymentNotification({ reference, validationId, token, result });
+    if (["failed", "cancelled", "exception"].includes(response.outcome)) await recordCommerceOutcome("payment.notification", response.outcome, response.outcome === "exception" || response.outcome === "failed");
     if (result === "ipn") return vendorJson({ received: true });
     const path = response.orderId ? `/checkout/orders/${response.orderId}` : "/checkout";
     return browserReturn(path);
   } catch {
-    console.error("SSLCommerz notification processing failed");
+    await recordCommerceOutcome("payment.notification", "unavailable", true);
     // Return 503 to IPN so an interrupted validation can be retried. For browser
     // returns, preserve the owner's status page when the callback token resolves.
     if (result !== "ipn" && token) {

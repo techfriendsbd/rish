@@ -43,7 +43,7 @@ async function parcelDetails(parcels: Parcel[], internal = false) {
     refund: refunds.filter(r => r.parcelId === parcel.id).map(r => internal ? r : { ...r, reference: null })[0],
     reviewed: reviews.filter(r => r.parcelId === parcel.id).map(r => r.offerId),
     events: events.filter(e => e.parcelId === parcel.id && (internal || e.before !== e.after))
-      .map(e => ({ id: e.id, kind: e.kind, after: e.after, createdAt: e.createdAt, reason: internal || e.before !== e.after ? e.reason : null })) }));
+      .map(e => ({ id: e.id, kind: e.kind, after: e.after, createdAt: e.createdAt, reasonCode: internal ? e.reasonCode : null, reason: internal || e.before !== e.after ? e.reason : null })) }));
 }
 export type ParcelDetail = Awaited<ReturnType<typeof parcelDetails>>[number];
 
@@ -58,7 +58,9 @@ export async function vendorParcels(session: Applicant, shopId: string) {
   const shop = await requireShop(session, shopId);
   const rows = await getDatabase().select().from(subOrders).where(and(eq(subOrders.shopId, shopId), eq(subOrders.status, "placed")))
     .orderBy(desc(subOrders.changedAt), subOrders.id).limit(100);
-  return { shop, parcels: await parcelDetails(rows) };
+  return { shop, parcels: (await parcelDetails(rows)).map(detail => ({ ...detail, parcel: { ...detail.parcel, address: {
+    ...detail.parcel.address, email: "", phone: detail.parcel.deliveredAt || detail.parcel.fulfillmentState === "cancelled" ? "••••" + detail.parcel.address.phone.slice(-4) : detail.parcel.address.phone
+  } } })) };
 }
 
 export async function staffOrders(token: string | undefined, query: string) {
@@ -144,6 +146,7 @@ export async function actOnParcel(actor: Actor, parcelId: string, action: Parcel
     if (action.action === "deliver") changes.deliveredAt = now;
     if (action.action === "exception") {
       if (state === "cancelled" || state === "returned") throw new VendorError("conflict");
+      if (action.reasonCode && (order.paymentMethod !== "cod" || state !== "shipped")) throw new VendorError("conflict");
       changes.exception = action.reason;
     }
     if (action.action === "clear_exception") {
@@ -176,14 +179,14 @@ export async function actOnParcel(actor: Actor, parcelId: string, action: Parcel
     await tx.update(subOrders).set(changes).where(eq(subOrders.id, parcelId));
     const actorId = staff?.accountId ?? (actor.type === "vendor" ? actor.session.accountId : actor.type === "buyer" ? ownerKey(actor.owner) : "");
     const [event] = await tx.insert(parcelEvents).values({ parcelId, orderId: order.id, shopId: parcel.shopId, kind: action.action,
-      before: state, after: next, actorType: actor.type, actorId, reason, amountPoisha, createdAt: now }).returning();
+      before: state, after: next, actorType: actor.type, actorId, reason, reasonCode: action.action === "exception" ? action.reasonCode : undefined, amountPoisha, createdAt: now }).returning();
     if (transition || financeActions.includes(action.action)) {
       const copy = fulfillmentCopy[order.locale];
       const status = transition ? copy.statuses[next] : copy.refundStates[action.action === "approve_refund" ? "approved" : "recorded"];
       await tx.insert(fulfillmentNotices).values({ eventId: event.id, phone: order.address.phone, locale: order.locale, message: transition ? copy.notification(parcel.shopName, status) : copy.refundNotification(parcel.shopName, status) });
     }
     if (staff) await recordStaffAudit(tx, staff, { action: "parcel." + action.action, targetType: "order.parcel", targetId: parcelId,
-      before: { state, exception: parcel.exception, refundStatus: refundBefore }, after: { state: next, refundStatus: refundAfter, exception: changes.exception === undefined ? parcel.exception : changes.exception, amountPoisha, eventId: event.id } });
+      before: { state, exception: parcel.exception, refundStatus: refundBefore }, after: { state: next, refundStatus: refundAfter, exception: changes.exception === undefined ? parcel.exception : changes.exception, amountPoisha, reasonCode: event.reasonCode, eventId: event.id } });
     return { state: next, eventId: event.id };
   });
 }

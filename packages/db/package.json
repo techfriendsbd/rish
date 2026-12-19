@@ -12,7 +12,8 @@
     "./cart-schema": "./src/cart-schema.ts",
     "./storefront-schema": "./src/storefront-schema.ts",
     "./order-schema": "./src/order-schema.ts",
-    "./finance-schema": "./src/finance-schema.ts"
+    "./finance-schema": "./src/finance-schema.ts",
+    "./observability-schema": "./src/observability-schema.ts"
   },
   "scripts": {
     "generate": "drizzle-kit generate"

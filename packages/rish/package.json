@@ -68,7 +68,10 @@
     "./marketplace/current": "./src/marketplace/current.ts",
     "./marketplace/contracts": "./src/marketplace/contracts.ts",
     "./marketplace": "./src/marketplace/service.ts",
-    "./marketplace/reports": "./src/marketplace/reports.ts"
+    "./marketplace/reports": "./src/marketplace/reports.ts",
+    "./auth/delete-customer": "./src/auth/delete-customer.ts",
+    "./storefront/seo": "./src/storefront/seo.ts",
+    "./observability": "./src/observability/commerce.ts"
   },
   "dependencies": {
     "@rish/db": "workspace:*",

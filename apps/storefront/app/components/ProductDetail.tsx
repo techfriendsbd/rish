@@ -21,14 +21,14 @@ function Gallery({ row, locale }: { row: DetailOffer; locale: Locale }) {
   return <div className="detail-gallery">
     <div className={photo ? "detail-media" : "detail-media detail-media-empty"}>{photo ?
       // eslint-disable-next-line @next/next/no-img-element -- approved upload endpoint
-      <img src={photo.url} alt={row.product.name + " · " + row.variant.name} width={600} height={600} /> :
+      <img src={`${photo.url}?w=640`} srcSet={[320, 640, 960, 1280].map(width => `${photo.url}?w=${width} ${width}w`).join(", ")} sizes="(max-width: 760px) 92vw, 560px" alt={row.product.name + " · " + row.variant.name} width={600} height={600} /> :
       <div className="detail-no-photo"><Package size={48} strokeWidth={1.25} aria-hidden /><span>{c.noPhoto}</span></div>}
     </div>
     {row.offer.photos.length > 1 && <div className="detail-thumbnails">{row.offer.photos.map((candidate, i) =>
       <button type="button" key={candidate.id} aria-label={c.photo + " " + formatNumber(i + 1, locale)}
         aria-pressed={i === index} onClick={() => setIndex(i)}>
         {/* eslint-disable-next-line @next/next/no-img-element -- approved upload endpoint */}
-        <img src={candidate.url} alt="" width={64} height={64} loading="lazy" />
+        <img src={`${candidate.url}?w=160`} alt="" width={64} height={64} loading="lazy" />
       </button>)}</div>}
   </div>;
 }

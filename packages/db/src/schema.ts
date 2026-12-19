@@ -17,3 +17,5 @@ export * from "./storefront-schema.ts";
 export * from "./order-schema.ts";
 
 export * from "./finance-schema.ts";
+
+export * from "./observability-schema.ts";

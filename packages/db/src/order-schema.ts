@@ -130,6 +130,7 @@ export const parcelEvents = orderSchema.table("parcel_events", {
   before: parcelState("before").notNull(),
   after: parcelState("after").notNull(),
   actorType: text("actor_type").notNull(),
+  reasonCode: text("reason_code").$type<"cod_refusal">(),
   actorId: text("actor_id").notNull(),
   reason: text(),
   amountPoisha: amount("amount_poisha"),

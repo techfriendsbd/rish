@@ -42,14 +42,15 @@ export function ActionForm({ endpoint, locale, label, body, children, secondary 
   </form>;
 }
 
-function ParcelAction({ action, endpoint, locale }: { action: ParcelActionName; endpoint: string; locale: Locale }) {
+function ParcelAction({ action, endpoint, locale, codRefusal }: { action: ParcelActionName; endpoint: string; locale: Locale; codRefusal?: boolean }) {
   const c = fulfillmentCopy[locale];
   const reason = ["cancel", "request_return", "decline_return", "exception"].includes(action);
   const fields = action === "ship" || action === "record_refund" || reason;
   const form = <ActionForm endpoint={endpoint} locale={locale} label={c.actions[action]} secondary={action === "cancel" || action === "decline_return"}
     body={data => action === "ship" ? { action, tracking: { courier: data.get("courier"), number: data.get("number"), url: data.get("url") || undefined } } :
-      reason ? { action, reason: data.get("reason") } : action === "record_refund" ? { action, reference: data.get("reference") } : { action }}>
+      reason ? { action, reason: data.get("reason"), ...(action === "exception" && data.get("codRefusal") ? { reasonCode: "cod_refusal" } : {}) } : action === "record_refund" ? { action, reference: data.get("reference") } : { action }}>
     {reason && <label>{c.reason}<textarea name="reason" required maxLength={1000} rows={2} /></label>}
+    {action === "exception" && codRefusal && <label className="fulfillment-check"><input type="checkbox" name="codRefusal" />{locale === "en" ? "Buyer refused COD at delivery" : "ডেলিভারির সময় ক্রেতা ক্যাশ অন ডেলিভারি প্রত্যাখ্যান করেছেন"}</label>}
     {action === "ship" && <><label>{c.courier}<input name="courier" required maxLength={100} /></label>
       <label>{c.trackingNumber}<input name="number" required maxLength={120} /></label>
       <label>{c.trackingUrl}<input name="url" type="url" maxLength={2048} placeholder="https://" /></label></>}
@@ -63,15 +64,15 @@ function Timeline({ detail, locale, internal }: { detail: ParcelDetail; locale: 
   return <ol className="fulfillment-timeline" aria-label={c.history}>
     {detail.events.map((event, index) => <li key={event.id} className={index === 0 ? "latest" : undefined}>
       <div><strong>{internal && event.kind in c.actions ? c.actions[event.kind as keyof Copy["actions"]] : c.statuses[event.after]}</strong>
-        {event.reason && <p>{event.reason}</p>}
+        {event.reasonCode === "cod_refusal" && <p>{locale === "en" ? "Doorstep COD refusal" : "ডেলিভারির সময় ক্যাশ অন ডেলিভারি প্রত্যাখ্যান"}</p>}{event.reason && <p>{event.reason}</p>}
       </div><time dateTime={new Date(event.createdAt).toISOString()}>{date(event.createdAt, locale)}</time>
     </li>)}
     <li className={detail.events.length === 0 ? "latest" : undefined}><strong>{c.placement}</strong><time dateTime={new Date(detail.placedAt).toISOString()}>{date(detail.placedAt, locale)}</time></li>
   </ol>;
 }
 
-export function ParcelPanel({ detail, locale, role, endpoint, support = false, finance = false, children }: {
-  detail: ParcelDetail; locale: Locale; role: "buyer" | "vendor" | "staff"; endpoint: string; support?: boolean; finance?: boolean; children?: ReactNode;
+export function ParcelPanel({ detail, locale, role, endpoint, support = false, finance = false, cod = false, children }: {
+  detail: ParcelDetail; locale: Locale; role: "buyer" | "vendor" | "staff"; endpoint: string; support?: boolean; finance?: boolean; cod?: boolean; children?: ReactNode;
 }) {
   const c = fulfillmentCopy[locale];
   const { parcel, refund, reviewed } = detail;
@@ -106,7 +107,7 @@ export function ParcelPanel({ detail, locale, role, endpoint, support = false, f
         <>{c.returnUntil} {date(new Date(new Date(parcel.deliveredAt).getTime() + parcel.returnWindowDays * 86_400_000), locale)}. {c.returnHelp}</> : c.returnUnavailable}</p>}
       <div className="fulfillment-actions">
         {available.map(action => <ParcelAction key={action} action={action} endpoint={endpoint} locale={locale} />)}
-        {role === "staff" && support && !["cancelled", "returned"].includes(state) && <ParcelAction action={parcel.exception ? "clear_exception" : "exception"} endpoint={endpoint} locale={locale} />}
+        {role === "staff" && support && !["cancelled", "returned"].includes(state) && <ParcelAction action={parcel.exception ? "clear_exception" : "exception"} endpoint={endpoint} locale={locale} codRefusal={cod && state === "shipped"} />}
       </div>
       {role === "buyer" && canReview(parcel) && <div className="fulfillment-reviews"><h4>{c.review}</h4>{parcel.lines.map(line => <div key={line.offerId}>
         <p>{line.name} · {line.variant}</p>{reviewed.includes(line.offerId) ? <p className="fulfillment-muted">{c.reviewed}</p> :

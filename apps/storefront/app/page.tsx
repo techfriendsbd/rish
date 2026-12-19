@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import Link from "next/link";
@@ -11,6 +12,8 @@ import { ProductCards } from "./components/ProductCards";
 import { CampaignContent } from "./components/CampaignContent";
 import { readRecent, recentCookie } from "./components/recent";
 import { StorefrontUnavailable } from "./components/StorefrontState";
+
+export const metadata: Metadata = { alternates: { canonical: "https://rish.bd/" }, robots: { index: true, follow: true } };
 
 export default async function Page({ searchParams }: { searchParams: Promise<PageQuery> }) {
   const [{ locale }, raw, jar] = await Promise.all([getPreferences(), searchParams, cookies()]);

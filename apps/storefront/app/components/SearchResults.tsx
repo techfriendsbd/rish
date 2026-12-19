@@ -137,13 +137,14 @@ function Pagination({ locale, path, query, result }: SearchProps & { result: Res
 
 export async function SearchResults({ locale, path, query }: SearchProps) {
   const copy = storefrontCopy[locale];
-  const title = path === "/search" && query.q ? copy.searchResults : copy.catalog;
+  let title = path === "/search" && query.q ? copy.searchResults : copy.catalog;
   const result = await searchCatalog(query).catch(error => {
     console.error("Unable to search public storefront catalog", error instanceof Error ? error.name : "Unknown");
     return null;
   });
   if (!result) return <div className="store-page"><h1>{title}</h1><StorefrontUnavailable locale={locale} /></div>;
 
+  if (path === "/catalog" && query.category) title = result.categories.find(category => category.slug === query.category)?.name[locale] ?? title;
   const active = filterKeys.filter(key => query[key]);
   const area = result.areas.find(item => item.slug === result.area)?.name[locale] ?? result.area;
   const formKey = searchHref(path, { ...query, page: undefined, from: undefined });

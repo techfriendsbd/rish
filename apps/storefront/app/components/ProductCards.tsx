@@ -22,7 +22,7 @@ export function ProductCards({ cards, locale, area, earlier = 0, context }: {
           <div className="store-product-photo">
             {card.photo ?
               // eslint-disable-next-line @next/next/no-img-element -- the approved upload endpoint serves the image
-              <img src={card.photo} width={240} height={180} alt="" loading={index < 2 && earlier === 0 ? "eager" : "lazy"} decoding="async" />
+              <img src={`${card.photo}?w=320`} srcSet={[320, 480, 640].map(width => `${card.photo}?w=${width} ${width}w`).join(", ")} sizes="(max-width: 640px) 45vw, 280px" width={240} height={180} alt="" loading={index < 2 && earlier === 0 ? "eager" : "lazy"} decoding="async" />
               : <Package size={30} strokeWidth={1.25} aria-hidden />}
           </div>
           <span className="store-product-name">{card.title}</span>

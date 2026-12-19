@@ -14,7 +14,8 @@ export const trackingSchema = z.object({
 export const parcelActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.enum(["confirm", "pack", "deliver", "approve_return", "receive_return", "clear_exception", "approve_refund"]) }).strict(),
   z.object({ action: z.literal("ship"), tracking: trackingSchema }).strict(),
-  z.object({ action: z.enum(["cancel", "request_return", "decline_return", "exception"]), reason: note }).strict(),
+  z.object({ action: z.enum(["cancel", "request_return", "decline_return"]), reason: note }).strict(),
+  z.object({ action: z.literal("exception"), reason: note, reasonCode: z.literal("cod_refusal").optional() }).strict(),
   z.object({ action: z.literal("record_refund"), reference: note }).strict(),
   z.object({ action: z.literal("review"), offerId: z.uuid(), rating: z.number().int().min(1).max(5), body: z.string().trim().min(1).max(1000) }).strict()
 ]);

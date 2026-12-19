@@ -47,7 +47,7 @@ async function recordException(tx: IdentityTransaction, reason: string, referenc
 }
 
 async function clearPurchasedLines(tx: IdentityTransaction, order: Order) {
-  if (order.source !== "cart") return;
+  if (order.source !== "cart" || order.ownerKey.startsWith("deleted:")) return;
   const condition = order.ownerKey.startsWith("guest:") ? eq(carts.guestId, order.ownerKey.slice(6)) : eq(carts.accountId, order.ownerKey.slice(8));
   const [cart] = await tx.select().from(carts).where(and(condition, isNull(carts.mergedAt))).for("update");
   if (!cart) return;

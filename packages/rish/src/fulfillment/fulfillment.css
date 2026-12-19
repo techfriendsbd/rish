@@ -53,3 +53,5 @@
 .checkout-receipt .fulfillment-parcel-head { gap: .25rem .75rem; }
 .checkout-receipt .fulfillment-parcel .fulfillment-timeline { margin: .5rem 0; }
 .fulfillment-form input::placeholder, .fulfillment-form textarea::placeholder, .fulfillment-search input::placeholder { color: var(--muted); opacity: 1; }
+.fulfillment-action .fulfillment-check { display: flex; align-items: center; gap: .5rem; }
+.fulfillment-check input[type="checkbox"] { width: 1.125rem; height: 1.125rem; flex: none; accent-color: var(--accent); }

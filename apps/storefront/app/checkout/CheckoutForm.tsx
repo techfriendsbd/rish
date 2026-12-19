@@ -1,5 +1,7 @@
 "use client";
 
+import { journeyId } from "../components/journey";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -123,8 +125,9 @@ export function CheckoutForm({ source, preview, locale, accountKey, email, back,
     setBusy("place");
     setNotice(null);
     try {
+      const journey = journeyId();
       const response = await fetch("/api/checkout/place", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ quoteId: quote.id })
+        method: "POST", headers: { "Content-Type": "application/json", ...(journey ? { "X-Rish-Journey": journey } : {}) }, body: JSON.stringify({ quoteId: quote.id })
       });
       const result: PlacementResult = await response.json();
       if ("orderId" in result && response.ok) {
