@@ -64,7 +64,11 @@
     "./finance/copy": "./src/finance/copy.ts",
     "./finance/ui": "./src/finance/ui.tsx",
     "./finance/actions": "./src/finance/actions.tsx",
-    "./finance/styles.css": "./src/finance/finance.css"
+    "./finance/styles.css": "./src/finance/finance.css",
+    "./marketplace/current": "./src/marketplace/current.ts",
+    "./marketplace/contracts": "./src/marketplace/contracts.ts",
+    "./marketplace": "./src/marketplace/service.ts",
+    "./marketplace/reports": "./src/marketplace/reports.ts"
   },
   "dependencies": {
     "@rish/db": "workspace:*",

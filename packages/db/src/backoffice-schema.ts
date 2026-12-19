@@ -61,3 +61,12 @@ export const staffAudit = backoffice.table("audit", {
   before: jsonb().$type<AuditSnapshot>(),
   after: jsonb().$type<AuditSnapshot>()
 }, table => [index().on(table.occurredAt), index().on(table.targetType, table.targetId, table.occurredAt)]);
+
+// Append-only global marketplace policy versions. Checkout stores the selected version.
+export const marketplaceSettings = backoffice.table("marketplace_settings", {
+  id: uuid().defaultRandom().primaryKey(),
+  value: jsonb().notNull(),
+  effectiveAt: timestampTz("effective_at").defaultNow().notNull(),
+  actorId: uuid("actor_id").notNull(),
+  reason: text().notNull()
+}, table => [index().on(table.effectiveAt, table.id)]);

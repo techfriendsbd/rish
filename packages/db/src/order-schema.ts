@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, check, index, integer, jsonb, pgSchema, primaryKey, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { accounts } from "./identity-schema.ts";
+import { marketplaceSettings } from "./backoffice-schema.ts";
 import { offers } from "./catalog-schema.ts";
 import { shops } from "./vendor-schema.ts";
 import type { SettlementSnapshot } from "./finance-schema.ts";
@@ -33,6 +34,7 @@ export type ParcelState = (typeof parcelState.enumValues)[number];
 export const orders = orderSchema.table("orders", {
   id: uuid().defaultRandom().primaryKey(),
   quoteId: uuid("quote_id").notNull().unique(),
+  settingsVersionId: uuid("settings_version_id").references(() => marketplaceSettings.id),
   accountId: uuid("account_id").references(() => accounts.id, { onDelete: "set null" }),
   ownerKey: text("owner_key").notNull(),
   source: text().$type<"cart" | "buy-now">().notNull(),

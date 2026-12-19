@@ -5,7 +5,8 @@ import { productDiscovery, shippingOrigins, shopOrigins } from "@rish/db/storefr
 import { shops } from "@rish/db/vendor-schema";
 import { publicOfferCondition } from "../catalog/visibility";
 import { priceCart } from "../cart/pricing";
-import { getPricingSettings, type PricingSettings } from "../cart/settings";
+import type { PricingSettings } from "../cart/settings";
+import { currentMarketplacePolicy } from "../marketplace/current";
 import { buildMatcher } from "./match";
 import { pageSize, poisha, type SearchQuery } from "./query";
 
@@ -127,7 +128,7 @@ async function addPhotos(cards: Card[]): Promise<ProductCardData[]> {
 
 export async function searchCatalog(query: SearchQuery) {
   const catalog = await readCatalog();
-  const settings = getPricingSettings();
+  const settings = (await currentMarketplacePolicy()).value.pricing;
   const area = query.area && Object.hasOwn(settings.areas, query.area) ? query.area : settings.defaultArea;
   const min = poisha(query.min);
   const max = poisha(query.max);
@@ -203,7 +204,7 @@ export async function suggestions(query: string, locale: "en" | "bn") {
 
 export async function storefrontHome(requestedPage: number, recentIds: string[], featuredIds: string[]) {
   const catalog = await readCatalog();
-  const settings = getPricingSettings();
+  const settings = (await currentMarketplacePolicy()).value.pricing;
   const cards = groupCatalog(catalog).map(group => {
     const [row] = group.offers;
     return {

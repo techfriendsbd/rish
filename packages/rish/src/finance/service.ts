@@ -10,7 +10,7 @@ import { StaffError } from "../backoffice/contracts";
 import { recordStaffAudit } from "../backoffice/audit";
 import { requireShop, type Applicant } from "../vendor/service";
 import { gatewayReference } from "../payments/sslcommerz";
-import { getFinanceSettings } from "./settings";
+import { currentMarketplacePolicy } from "../marketplace/current";
 import { balanceEligibility, dhakaCutoff, earningsAmounts, periodStart, settlementSnapshot, weeklySchedule, type Issue } from "./calculate";
 import type { FinanceAction } from "./contracts";
 
@@ -27,7 +27,7 @@ async function categoriesFor(db: Reader, ids: string[]) {
 }
 
 async function loadLedger(db: Reader, now: Date, shopId?: string) {
-  const settings = getFinanceSettings();
+  const settings = (await currentMarketplacePolicy(db)).value.finance;
   const rows = await db.select({ parcel: subOrders, orderId: orders.id, orderStatus: orders.status, method: orders.paymentMethod,
     orderTotal: orders.totalPoisha, currency: orders.currency, placedAt: orders.createdAt, suspendedAt: shops.suspendedAt,
     refund: parcelRefunds, entry: payoutEntries, run: payoutRuns })
@@ -168,7 +168,7 @@ export async function vendorEarnings(session: Applicant, shopId: string) {
     const now = new Date(), rows = await loadLedger(tx, now, shopId);
     const runs = await listRuns(tx, rows, shopId);
     // A parent gateway reference can span several shops. Vendor records expose only the shop allocation.
-    return { shop: { id: shop.id, name: shop.name }, summary: summarize(rows), schedule: weeklySchedule(now, getFinanceSettings().payoutWeekday),
+    return { shop: { id: shop.id, name: shop.name }, summary: summarize(rows), schedule: weeklySchedule(now, (await currentMarketplacePolicy(tx)).value.finance.payoutWeekday),
       rows: rows.map(row => ({
         parcelId: row.parcelId, orderId: row.orderId, shopId: row.shopId, shopName: row.shopName, placedAt: row.placedAt,
         placed: row.placed, fulfillmentState: row.fulfillmentState, paymentMethod: row.paymentMethod, paymentConfirmed: row.paymentConfirmed,
@@ -205,7 +205,7 @@ export async function staffFinance(token: string | undefined, query = "") {
     const exceptionRows = exceptions.filter(e => matches(e.orderId, e.exception.reference, e.exception.validationId, e.exception.observation.bankTransactionId));
     const remittances = collectionRows.map(row => ({ ...row.collection, shopName: row.shopName, orderId: row.orderId }))
       .filter(c => matches(c.parcelId, c.orderId, c.shopName, c.provider, c.reference));
-    return { summary: summarize(filtered), schedule: weeklySchedule(now, getFinanceSettings().payoutWeekday),
+    return { summary: summarize(filtered), schedule: weeklySchedule(now, (await currentMarketplacePolicy(tx)).value.finance.payoutWeekday),
       rows: filtered.slice(0, 100), totalRows: filtered.length, payments: paymentRows.slice(0, 100), exceptions: exceptionRows.slice(0, 100), collections: remittances.slice(0, 100), runs };
   }, { isolationLevel: "repeatable read", accessMode: "read only" });
 }
@@ -283,7 +283,7 @@ export async function actOnFinance(token: string | undefined, action: FinanceAct
       if (parcel.settlementSnapshot?.source === "checkout") throw new StaffError("conflict");
       if (parcel.settlementSnapshot) return { id: parcel.id };
       const categories = await categoriesFor(tx, parcel.lines.map(line => line.productId));
-      const snapshot = settlementSnapshot(parcel.lines, parcel.amounts, method, categories, getFinanceSettings(), "legacy_confirmed", now);
+      const snapshot = settlementSnapshot(parcel.lines, parcel.amounts, method, categories, (await currentMarketplacePolicy(tx)).value.finance, "legacy_confirmed", now);
       await tx.update(subOrders).set({ settlementSnapshot: snapshot }).where(eq(subOrders.id, parcel.id));
       await recordStaffAudit(tx, actor, { action: "finance.confirm_policy", targetType: "order.parcel", targetId: parcel.id,
         after: { source: snapshot.source, commissionPoisha: sum(snapshot.commissionLines, line => line.commissionPoisha),
@@ -292,7 +292,7 @@ export async function actOnFinance(token: string | undefined, action: FinanceAct
     }
 
     const cutoff = dhakaCutoff(action.cutoff);
-    if (!cutoff || cutoff > now || new Date(action.cutoff + "T00:00:00Z").getUTCDay() !== getFinanceSettings().payoutWeekday) throw new StaffError("invalid");
+    if (!cutoff || cutoff > now || new Date(action.cutoff + "T00:00:00Z").getUTCDay() !== (await currentMarketplacePolicy(tx)).value.finance.payoutWeekday) throw new StaffError("invalid");
     const [prior] = await tx.select().from(payoutRuns).where(eq(payoutRuns.cutoff, action.cutoff));
     const ledger = await loadLedger(tx, now);
     const eligible = ledger.filter(row => eligibleFor(row, cutoff, prior?.id));

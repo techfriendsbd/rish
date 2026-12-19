@@ -15,7 +15,8 @@ export const campaigns = storefront.table("campaigns", {
   startsAt: time("starts_at").notNull(),
   endsAt: time("ends_at").notNull(),
   published: boolean().default(false).notNull(),
-  fixture: boolean().default(false).notNull()
+  fixture: boolean().default(false).notNull(),
+  revision: integer().default(1).notNull()
 }, table => [
   check("campaign_window", sql`${table.startsAt} < ${table.endsAt}`),
   index().on(table.startsAt, table.endsAt).where(sql`${table.published}`)

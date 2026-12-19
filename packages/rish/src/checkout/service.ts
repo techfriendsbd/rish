@@ -7,16 +7,15 @@ import { checkoutQuotes, orders, subOrders, stockReservations, paymentAttempts, 
 import type { IdentityTransaction } from "../auth/identity-store";
 import { liveOffers, lockCart, type CartOwner } from "../cart/service";
 import { priceCart } from "../cart/pricing";
-import { getPricingSettings } from "../cart/settings";
+import type { PricingSettings } from "../cart/settings";
+import { currentMarketplacePolicy } from "../marketplace/current";
 import { paymentMethod, type QuoteInput } from "../cart/contracts";
 import { checkoutRequestSchema, quoteLifetimeMs, holdLifetimeMs, type CheckoutRequest, type CheckoutSource } from "./contracts";
 import { districtId } from "./geography";
 import { onlineAmountAllowed, paymentGatewayAvailable } from "../payments/sslcommerz";
 
 import { ownerKey, buyerOrderCondition } from "../fulfillment/access";
-import { getFinanceSettings } from "../finance/settings";
 import { settlementSnapshot } from "../finance/calculate";
-import { returnWindowDays } from "../fulfillment/contracts";
 import type { Locale } from "../i18n";
 const cartCondition = (owner: CartOwner) => "accountId" in owner ? eq(carts.accountId, owner.accountId) : eq(carts.guestId, owner.guest.id);
 
@@ -69,8 +68,7 @@ async function readSelection(db: Reader, owner: CartOwner | null, source: Checko
   return { lines, options };
 }
 
-function calculate(lines: CheckoutLine[], input: QuoteInput, now = new Date()) {
-  const settings = getPricingSettings();
+function calculate(lines: CheckoutLine[], input: QuoteInput, settings: PricingSettings, now = new Date()) {
   const billable = lines.filter(line => line.available && line.stock >= line.quantity)
     .map(line => ({ ...line, unitPoisha: line.pricePoisha }));
   const pricing = priceCart(billable, input, settings);
@@ -95,19 +93,19 @@ export type CheckoutQuote = CheckoutView & { id: string; expiresAt: string };
 export async function checkoutPreview(owner: CartOwner | null, source: CheckoutSource) {
   return getDatabase().transaction(async tx => {
     const { lines, options } = await readSelection(tx, owner, source);
-    const settings = getPricingSettings();
+    const settings = (await currentMarketplacePolicy(tx)).value.pricing;
     return calculate(lines, {
       area: options.area ?? settings.defaultArea, speed: options.speed ?? "standard",
       payment: options.payment ?? settings.enabledPayments[0] ?? "online", vouchers: options.vouchers ?? []
-    });
+    }, settings);
   }, { isolationLevel: "repeatable read", accessMode: "read only" });
 }
 
-function quoteView(selection: Awaited<ReturnType<typeof readSelection>>, request: CheckoutRequest, now: Date) {
+function quoteView(selection: Awaited<ReturnType<typeof readSelection>>, request: CheckoutRequest, settings: PricingSettings, now: Date) {
   return calculate(selection.lines, {
     area: districtId(request.address.district), speed: request.speed, payment: request.payment,
     vouchers: selection.options.vouchers ?? []
-  }, now);
+  }, settings, now);
 }
 
 function fingerprint(view: CheckoutView) {
@@ -128,7 +126,7 @@ export async function issueCheckoutQuote(owner: CartOwner, request: CheckoutRequ
   return getDatabase().transaction(async tx => {
     const now = new Date();
     const selection = await readSelection(tx, owner, request.source);
-    return saveQuote(tx, owner, request, quoteView(selection, request, now), now);
+    return saveQuote(tx, owner, request, quoteView(selection, request, (await currentMarketplacePolicy(tx)).value.pricing, now), now);
   }, { isolationLevel: "repeatable read" });
 }
 
@@ -158,7 +156,8 @@ export async function placeCheckout(owner: CartOwner, quoteId: string, locale: L
     const cart = request.source.intent === "cart" ? await lockCart(tx, owner) : undefined;
     const selection = await readSelection(tx, owner, request.source, cart);
     const now = new Date();
-    const view = quoteView(selection, request, now);
+    const policy = await currentMarketplacePolicy(tx);
+    const view = quoteView(selection, request, policy.value.pricing, now);
     const error = quote.expiresAt <= now ? "expired" : quote.fingerprint !== fingerprint(view) ? "changed" : !view.ready ? "unavailable" : null;
     if (error) return { error, quote: await saveQuote(tx, owner, request, view, now) };
 
@@ -167,20 +166,20 @@ export async function placeCheckout(owner: CartOwner, quoteId: string, locale: L
     const holdExpiresAt = online ? new Date(now.getTime() + holdLifetimeMs) : null;
     const totalPoisha = view.pricing.totalPoisha!;
     const [order] = await tx.insert(orders).values({
-      quoteId, ownerKey: key, accountId: "accountId" in owner ? owner.accountId : null, source: request.source.intent,
+      quoteId, settingsVersionId: policy.id, ownerKey: key, accountId: "accountId" in owner ? owner.accountId : null, source: request.source.intent,
       address: request.address, speed: request.speed, paymentMethod: request.payment, vouchers: view.pricing.input.vouchers,
       status, locale, totalPoisha, amounts: parcelAmounts(view.pricing), holdExpiresAt, createdAt: now
     }).returning({ id: orders.id });
 
     const categories = new Map((await tx.select({ id: products.id, categoryId: products.categoryId }).from(products)
       .where(inArray(products.id, [...new Set(view.lines.map(line => line.productId))]))).map(row => [row.id, row.categoryId]));
-    const financeSettings = getFinanceSettings();
+    const financeSettings = policy.value.finance;
     for (const parcel of view.parcels) {
       const lines = view.lines.filter(line => line.shopId === parcel.shopId).map(({ offerId, productId, variantId, name, variant, shopId, shopName, quantity, pricePoisha }) =>
         ({ offerId, productId, variantId, name, variant, shopId, shopName, quantity, pricePoisha }));
       await tx.insert(subOrders).values({
         orderId: order.id, shopId: parcel.shopId, shopName: parcel.shopName, address: request.address, status,
-        lines, returnWindowDays: returnWindowDays(), amounts: parcelAmounts(parcel),
+        lines, returnWindowDays: policy.value.returnWindowDays, amounts: parcelAmounts(parcel),
         settlementSnapshot: settlementSnapshot(lines, parcelAmounts(parcel), request.payment, categories, financeSettings, "checkout", now), totalPoisha: parcel.totalPoisha!, deliveryDates: parcel.dates!
       });
     }

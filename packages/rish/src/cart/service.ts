@@ -8,7 +8,8 @@ import type { IdentityTransaction } from "../auth/identity-store";
 import { publicOfferCondition } from "../catalog/visibility";
 import { maxCartLines, maxCartQuantity, type CartError, type CartMutation, type QuoteInput } from "./contracts";
 import { priceCart } from "./pricing";
-import { getPricingSettings } from "./settings";
+import type { PricingSettings } from "./settings";
+import { currentMarketplacePolicy } from "../marketplace/current";
 
 export type CartOwner = { accountId: string } | { guest: GuestSession };
 type Reader = ReturnType<typeof getDatabase> | IdentityTransaction;
@@ -32,8 +33,7 @@ function storedLine(offer: Offer, quantity: number, pricePoisha = offer.pricePoi
   return { offerId, productId, name, variant, shopId, shopName, quantity, pricePoisha };
 }
 
-function renderCart(cart: Pick<StoredCart, "lines" | "options" | "mergeNotice"> | undefined, live: Map<string, Offer>, input?: QuoteInput) {
-  const settings = getPricingSettings();
+function renderCart(cart: Pick<StoredCart, "lines" | "options" | "mergeNotice"> | undefined, live: Map<string, Offer>, settings: PricingSettings, input?: QuoteInput) {
   const options: QuoteInput = input ?? {
     area: settings.defaultArea, speed: "standard", payment: settings.enabledPayments[0] ?? "online", vouchers: [], ...cart?.options
   };
@@ -58,7 +58,9 @@ function renderCart(cart: Pick<StoredCart, "lines" | "options" | "mergeNotice"> 
   }));
   const count = lines.reduce((sum, line) => sum + line.quantity, 0);
   return {
-    count, groups, pricing, mergeNotice: cart?.mergeNotice ?? [],
+    count, groups, pricing,
+    deliverySettings: { freeStandardFromPoisha: settings.freeStandardFromPoisha, areas: settings.areas, enabledPayments: settings.enabledPayments },
+    mergeNotice: cart?.mergeNotice ?? [],
     ready: count > 0 && pricing.totalPoisha !== null && !pricing.voucherResults.some(result => result.reason) &&
       lines.every(line => !line.unavailable && !line.priceChanged && line.quantity <= line.stock)
   };
@@ -67,11 +69,11 @@ function renderCart(cart: Pick<StoredCart, "lines" | "options" | "mergeNotice"> 
 export type CartView = ReturnType<typeof renderCart>;
 
 export async function getCart(owner: CartOwner | null, input?: QuoteInput) {
-  if (!owner) return renderCart(undefined, new Map(), input);
+  if (!owner) return renderCart(undefined, new Map(), (await currentMarketplacePolicy()).value.pricing, input);
   return getDatabase().transaction(async tx => {
     const [row] = await tx.select().from(carts).where(and(ownedBy(owner), isNull(carts.mergedAt)));
     const cart = row && (!row.expiresAt || row.expiresAt > new Date()) ? row : undefined;
-    return renderCart(cart, await liveOffers(tx, cart?.lines.map(line => line.offerId) ?? []), input);
+    return renderCart(cart, await liveOffers(tx, cart?.lines.map(line => line.offerId) ?? []), (await currentMarketplacePolicy(tx)).value.pricing, input);
   }, { isolationLevel: "repeatable read", accessMode: "read only" });
 }
 
@@ -136,7 +138,8 @@ export async function mutateCart(owner: CartOwner, mutation: CartMutation): Prom
     const ids = cart.lines.map(line => line.offerId);
     if ("offerId" in mutation) ids.push(mutation.offerId);
     const live = await liveOffers(tx, ids);
-    const current = () => renderCart(cart, live);
+    const settings = (await currentMarketplacePolicy(tx)).value.pricing;
+    const current = () => renderCart(cart, live, settings);
     const fail = (error: CartError) => ({ error, cart: current() });
     if (cart.mergedAt || (cart.expiresAt && cart.expiresAt <= new Date())) return fail("unavailable");
     if (cart.expiresAt) {
@@ -175,7 +178,7 @@ export async function mutateCart(owner: CartOwner, mutation: CartMutation): Prom
       case "applyVoucher": {
         const vouchers = next.options.vouchers ?? [];
         next.options.vouchers = [...new Set([...vouchers, mutation.code])];
-        const reason = renderCart(next, live).pricing.voucherResults.find(result => result.code === mutation.code)?.reason;
+        const reason = renderCart(next, live, settings).pricing.voucherResults.find(result => result.code === mutation.code)?.reason;
         if (reason) return fail(reason);
         break;
       }
@@ -186,6 +189,6 @@ export async function mutateCart(owner: CartOwner, mutation: CartMutation): Prom
     }
     next.lines = [...lines.values()];
     await tx.update(carts).set({ lines: next.lines, options: next.options, mergeNotice: next.mergeNotice }).where(eq(carts.id, cart.id));
-    return { cart: renderCart(next, live) };
+    return { cart: renderCart(next, live, settings) };
   });
 }

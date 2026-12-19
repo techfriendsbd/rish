@@ -4,16 +4,14 @@ import { currentCartOwner } from "@rish/core/cart";
 import { getCart, type CartView } from "@rish/core/cart/service";
 import { cartCopy, cartLabels } from "@rish/core/cart/copy";
 import { maxCartQuantity } from "@rish/core/cart/contracts";
-import { getPricingSettings } from "@rish/core/cart/settings";
 import { getPreferences } from "@rish/core/server-preferences";
 import { formatNumber, type Locale } from "@rish/core/i18n";
 import { CartForm } from "./CartForm";
 
-function ShopGroup({ group, locale }: { group: CartView["groups"][number]; locale: Locale }) {
+function ShopGroup({ group, locale, threshold }: { group: CartView["groups"][number]; locale: Locale; threshold: number }) {
   const c = cartCopy[locale];
   const l = cartLabels(locale);
   const { pricing } = group;
-  const threshold = getPricingSettings().freeStandardFromPoisha;
   const remaining = pricing?.freeStandardRemainingPoisha ?? 0;
   const deliveryFee = pricing?.standardFeePoisha === null || !pricing?.estimatedBusinessDays ? null :
     pricing.standardFeePoisha + pricing.expressPoisha;
@@ -78,7 +76,7 @@ function MergeNotice({ cart, locale }: { cart: CartView; locale: Locale }) {
 function Summary({ cart, locale }: { cart: CartView; locale: Locale }) {
   const c = cartCopy[locale];
   const l = cartLabels(locale);
-  const settings = getPricingSettings();
+  const settings = cart.deliverySettings;
   const q = cart.pricing;
   const { input } = q;
   const amounts = [
@@ -140,7 +138,7 @@ export default async function CartPage() {
     <header className="cart-page-header"><h1>{c.title}</h1><Link href="/catalog">{c.browse}</Link></header>
     <MergeNotice cart={cart} locale={locale} />
     {cart.groups.length === 0 ? <p>{c.empty}</p> : <div className="cart-layout">
-      <div className="cart-groups">{cart.groups.map(group => <ShopGroup key={group.shopId} group={group} locale={locale} />)}</div>
+      <div className="cart-groups">{cart.groups.map(group => <ShopGroup key={group.shopId} group={group} locale={locale} threshold={cart.deliverySettings.freeStandardFromPoisha} />)}</div>
       <Summary cart={cart} locale={locale} />
     </div>}
   </section>;

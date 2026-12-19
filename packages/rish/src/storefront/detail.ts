@@ -3,20 +3,16 @@ import { getDatabase } from "@rish/db";
 import { purchaseReviews } from "@rish/db/order-schema";
 import { productDiscovery, shopPerformance } from "@rish/db/storefront-schema";
 import { publicCatalog } from "../catalog/service";
-import { getPricingSettings } from "../cart/settings";
+import { currentMarketplacePolicy } from "../marketplace/current";
 import { priceCart } from "../cart/pricing";
-import { draftRankingWeights, rankOffers, rankingWeightsSchema, type BuyNowIntent } from "./detail-contracts";
-
-export function getRankingWeights() {
-  return rankingWeightsSchema.parse({ ...draftRankingWeights,
-    ...(process.env.RISH_OFFER_RANKING_WEIGHTS ? JSON.parse(process.env.RISH_OFFER_RANKING_WEIGHTS) : {}) });
-}
+import { rankOffers, type BuyNowIntent } from "./detail-contracts";
 
 export async function readProductDetail(productId: string, requestedArea?: string) {
   const rows = await publicCatalog(productId);
   if (!rows.length) return null;
   const db = getDatabase();
-  const settings = getPricingSettings();
+  const policy = (await currentMarketplacePolicy()).value;
+  const settings = policy.pricing;
   const area = requestedArea && Object.hasOwn(settings.areas, requestedArea) ? requestedArea : settings.defaultArea;
   const [ratings, performance, reviews] = await Promise.all([
     db.select().from(productDiscovery).where(eq(productDiscovery.productId, productId)),
@@ -37,7 +33,7 @@ export async function readProductDetail(productId: string, requestedArea?: strin
         standardFeePoisha: parcel.standardFeePoisha, expressFeePoisha: parcel.standardFeePoisha === null || !parcel.expressDays ?
           null : parcel.standardFeePoisha + settings.expressSurchargePoisha,
         cod: !quote.codReason, dispatchCutoff: settings.shopDispatchCutoffs[row.shop.id] ?? null, deliveredPoisha: parcel.standardFeePoisha === null ? null : row.offer.pricePoisha + parcel.standardFeePoisha } };
-  }), getRankingWeights());
+  }), policy.ranking);
   return { product: rows[0].product, brand: rows[0].brand, category: rows[0].category, offers,
     defaultOfferId: offers[0].offer.id, rating: ratings[0]?.ratingHundredths ?? null, ratingCount: ratings[0]?.ratingCount ?? 0,
     reviews, area, areas: Object.entries(settings.areas).map(([id, value]) => ({ id, label: value.label })) };
@@ -55,7 +51,7 @@ export async function resolveBuyNow(intent: BuyNowIntent) {
   if (row.offer.quantity < intent.quantity) return { error: "stock" as const, row };
   if (row.offer.pricePoisha !== intent.expectedPricePoisha) return { error: "price" as const, row };
   const line = { offerId: row.offer.id, shopId: row.shop.id, quantity: intent.quantity, unitPoisha: row.offer.pricePoisha };
-  const settings = getPricingSettings();
+  const settings = (await currentMarketplacePolicy()).value.pricing;
   const quote = priceCart([line], { area: intent.area, speed: "standard", payment: settings.enabledPayments[0] ?? "online", vouchers: [] }, settings);
   return { row, line, quote };
 }

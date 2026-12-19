@@ -5,11 +5,12 @@ import { catalogCopy } from "@rish/core/catalog/copy";
 import { vendorCopy } from "@rish/core/vendor/copy";
 import { financeCopy } from "@rish/core/finance/copy";
 import { fulfillmentCopy } from "@rish/core/fulfillment/copy";
+import { marketplaceCopy } from "./MarketplaceCopy";
 import { staffCopy } from "./copy";
 import { SignOutButton } from "./SignOutButton";
 
 export function AccessFrame({ locale, principal, current, children }: {
-  locale: Locale; principal: StaffAccess; current: "account" | "staff" | "audit" | "applications" | "vendors" | "catalog" | "orders" | "finance"; children: ReactNode;
+  locale: Locale; principal: StaffAccess; current: "account" | "staff" | "audit" | "applications" | "vendors" | "catalog" | "orders" | "finance" | "settings" | "campaigns" | "reports"; children: ReactNode;
 }) {
   const copy = staffCopy[locale];
 
@@ -24,6 +25,11 @@ export function AccessFrame({ locale, principal, current, children }: {
         {allows(principal, "catalog.read") && <a href="/backoffice/catalog" aria-current={current === "catalog" ? "page" : undefined}>{catalogCopy[locale].catalog}</a>}
         {allows(principal, "orders.read") && <a href="/backoffice/orders" aria-current={current === "orders" ? "page" : undefined}>{fulfillmentCopy[locale].orders}</a>}
         {allows(principal, "finance.read") && <a href="/backoffice/finance" aria-current={current === "finance" ? "page" : undefined}>{financeCopy[locale].finance}</a>}
+        {allows(principal, "settings.read") && <>
+          <a href="/backoffice/settings" aria-current={current === "settings" ? "page" : undefined}>{marketplaceCopy[locale].settings}</a>
+          <a href="/backoffice/campaigns" aria-current={current === "campaigns" ? "page" : undefined}>{marketplaceCopy[locale].campaigns}</a>
+        </>}
+        {(allows(principal, "orders.read") || allows(principal, "vendor.application.read")) && <a href="/backoffice/reports" aria-current={current === "reports" ? "page" : undefined}>{marketplaceCopy[locale].reports}</a>}
         {principal.superadmin && <>
           <a href="/backoffice/staff" aria-current={current === "staff" ? "page" : undefined}>{copy.staff}</a>
           <a href="/backoffice/audit" aria-current={current === "audit" ? "page" : undefined}>{copy.audit}</a>
