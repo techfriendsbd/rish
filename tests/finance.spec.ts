@@ -113,6 +113,8 @@ test("multi-shop finance reconciliation, refunds, remittances and idempotent wee
     expect((await handlePaymentNotification({ reference, validationId, result: "ipn" }, bad)).outcome).toBe("exception");
     const confirmations = await Promise.all([1, 2].map(() => handlePaymentNotification({ reference, validationId, result: "ipn" }, gateway)));
     expect(confirmations.map(r => r.outcome)).toEqual(["paid", "paid"]);
+    expect((await handlePaymentNotification({ reference: ref("unmatched-online"), result: "ipn" }, gateway)).outcome).toBe("exception");
+    expect((await getStaff(staff)).exceptions.find(e => e.exception.reference === ref("unmatched-online"))?.orderId).toBeNull();
     expect((await db`select count(*)::int as count from rish_order.payment_attempts where order_id = ${online.orderId} and status = 'paid'`)[0].count).toBe(1);
     const cod = await checkout("cod");
     for (const [index, p] of online.parcels.entries()) await fulfill(p.id, index);
@@ -121,6 +123,11 @@ test("multi-shop finance reconciliation, refunds, remittances and idempotent wee
     for (const action of ["approve_return", "receive_return"]) expect((await post(vendors[1], origin, `/vendor/api/shops/${fixture.shopIds[1]}/parcels/${online.parcels[1].id}`, { action })).ok()).toBe(true);
     expect((await post(staff, origin, "/backoffice/api/orders/parcels/" + online.parcels[1].id, { action: "approve_refund" })).ok()).toBe(true);
     expect((await post(staff, origin, "/backoffice/api/orders/parcels/" + online.parcels[1].id, { action: "record_refund", reference: ref("refund") })).ok()).toBe(true);
+    // An older/imported partial-line refund is an unresolved D-15 allocation.
+    // The draft holds it for review rather than assigning it to another shop.
+    await db`update rish_order.parcel_refunds set amount_poisha = 1000 where parcel_id = ${online.parcels[1].id}`;
+    expect((await getStaff(staff)).rows.find(r => r.parcelId === online.parcels[1].id)?.issues).toContain("refund_mismatch");
+    await db`update rish_order.parcel_refunds set amount_poisha = ${Number(online.parcels[1].total_poisha)} where parcel_id = ${online.parcels[1].id}`;
 
     const exception = (await getStaff(staff)).exceptions.find(e => e.orderId === online.orderId)!;
     expect(exception.exception.reason).toBe("amount_mismatch");
@@ -141,10 +148,12 @@ test("multi-shop finance reconciliation, refunds, remittances and idempotent wee
     const savedCollection = collectionPage.waitForResponse(r => r.url().endsWith("/api/finance") && r.request().method() === "POST");
     await collectionForm.getByRole("button", { name: c.recordCod, exact: true }).click();
     const collectionResponse = await savedCollection;
-    expect(collectionResponse.ok(), await collectionResponse.text()).toBe(true);
-    const first = await collectionResponse.json();
+    expect(collectionResponse.status()).toBe(200);
+    const recorded = (await getStaff(staff, firstCollection.reference)).collections.find(row => row.reference === firstCollection.reference);
+    expect(recorded?.amountPoisha).toBe(part);
+    expect(recorded?.parcelId).toBe(cod.parcels[0].id);
     await collectionPage.close();
-    expect(await financeAction(firstCollection)).toEqual(first);
+    expect(await financeAction(firstCollection)).toEqual({ id: recorded!.id });
     const remainder = { action: "record_cod", provider: "Fixture courier", reference: ref("remainder"), amountPoisha: Number(cod.parcels[0].total_poisha) - part };
     const unmatched = await financeAction(remainder);
     expect((await getStaff(staff)).collections.find(r => r.id === unmatched.id)?.parcelId).toBeNull();
@@ -242,6 +251,7 @@ test("multi-shop finance reconciliation, refunds, remittances and idempotent wee
   } finally {
     for (const context of [buyer, staff, reader, ...vendors]) await context.close();
     await db`delete from rish_finance.cod_collections where reference like ${fixture.tag + "-%"}`;
+    await db`delete from rish_order.payment_exceptions where reference = ${ref("unmatched-online")} and attempt_id is null`;
     await db`delete from rish_backoffice.audit where actor_account_id = any(${credentials.staffIds}::uuid[])`;
     await db`delete from rish_backoffice.sessions where account_id = any(${credentials.staffIds}::uuid[])`;
     await db`delete from rish_backoffice.staff_accounts where account_id = any(${credentials.staffIds}::uuid[])`;
