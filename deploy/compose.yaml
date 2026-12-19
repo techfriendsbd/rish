@@ -5,6 +5,7 @@ x-app: &app
     DATABASE_URL: ${DATABASE_URL:?Set the production DATABASE_URL}
     RISH_DEFAULT_LOCALE: ${RISH_DEFAULT_LOCALE:-en}
     RISH_DEFAULT_THEME: ${RISH_DEFAULT_THEME:-day}
+    RISH_FINANCE_SETTINGS: ${RISH_FINANCE_SETTINGS:-}
   depends_on:
     postgres:
       condition: service_healthy

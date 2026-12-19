@@ -57,7 +57,14 @@
     "./fulfillment/copy": "./src/fulfillment/copy.ts",
     "./fulfillment/recovery": "./src/fulfillment/recovery.ts",
     "./fulfillment/ui": "./src/fulfillment/ui.tsx",
-    "./fulfillment/styles.css": "./src/fulfillment/fulfillment.css"
+    "./fulfillment/styles.css": "./src/fulfillment/fulfillment.css",
+    "./finance": "./src/finance/service.ts",
+    "./finance/contracts": "./src/finance/contracts.ts",
+    "./finance/settings": "./src/finance/settings.ts",
+    "./finance/copy": "./src/finance/copy.ts",
+    "./finance/ui": "./src/finance/ui.tsx",
+    "./finance/actions": "./src/finance/actions.tsx",
+    "./finance/styles.css": "./src/finance/finance.css"
   },
   "dependencies": {
     "@rish/db": "workspace:*",

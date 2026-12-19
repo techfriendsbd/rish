@@ -3,6 +3,7 @@ import { bigint, check, index, integer, jsonb, pgSchema, primaryKey, smallint, t
 import { accounts } from "./identity-schema.ts";
 import { offers } from "./catalog-schema.ts";
 import { shops } from "./vendor-schema.ts";
+import type { SettlementSnapshot } from "./finance-schema.ts";
 import type { StoredCartLine } from "./cart-schema.ts";
 
 export type DeliveryAddress = {
@@ -66,7 +67,8 @@ export const subOrders = orderSchema.table("sub_orders", {
   deliveredAt: time("delivered_at"),
   returnWindowDays: integer("return_window_days").notNull().default(7),
   exception: text(),
-  changedAt: time("changed_at")
+  changedAt: time("changed_at"),
+  settlementSnapshot: jsonb("settlement_snapshot").$type<SettlementSnapshot>()
 }, table => [index().on(table.orderId), index().on(table.shopId), check("parcel_total_nonnegative", sql`${table.totalPoisha} >= 0`)]);
 
 export const reservationStatus = orderSchema.enum("reservation_status", ["held", "committed", "released"]);

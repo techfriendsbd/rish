@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { getDatabase } from "@rish/db";
 import { carts, type StoredCartLine } from "@rish/db/cart-schema";
-import { offers, inventory } from "@rish/db/catalog-schema";
+import { offers, inventory, products } from "@rish/db/catalog-schema";
 import { checkoutQuotes, orders, subOrders, stockReservations, paymentAttempts, paymentExceptions, type OrderLine, type DeliveryDates, type ParcelAmounts } from "@rish/db/order-schema";
 import type { IdentityTransaction } from "../auth/identity-store";
 import { liveOffers, lockCart, type CartOwner } from "../cart/service";
@@ -14,6 +14,8 @@ import { districtId } from "./geography";
 import { onlineAmountAllowed, paymentGatewayAvailable } from "../payments/sslcommerz";
 
 import { ownerKey, buyerOrderCondition } from "../fulfillment/access";
+import { getFinanceSettings } from "../finance/settings";
+import { settlementSnapshot } from "../finance/calculate";
 import { returnWindowDays } from "../fulfillment/contracts";
 import type { Locale } from "../i18n";
 const cartCondition = (owner: CartOwner) => "accountId" in owner ? eq(carts.accountId, owner.accountId) : eq(carts.guestId, owner.guest.id);
@@ -170,12 +172,16 @@ export async function placeCheckout(owner: CartOwner, quoteId: string, locale: L
       status, locale, totalPoisha, amounts: parcelAmounts(view.pricing), holdExpiresAt, createdAt: now
     }).returning({ id: orders.id });
 
+    const categories = new Map((await tx.select({ id: products.id, categoryId: products.categoryId }).from(products)
+      .where(inArray(products.id, [...new Set(view.lines.map(line => line.productId))]))).map(row => [row.id, row.categoryId]));
+    const financeSettings = getFinanceSettings();
     for (const parcel of view.parcels) {
       const lines = view.lines.filter(line => line.shopId === parcel.shopId).map(({ offerId, productId, variantId, name, variant, shopId, shopName, quantity, pricePoisha }) =>
         ({ offerId, productId, variantId, name, variant, shopId, shopName, quantity, pricePoisha }));
       await tx.insert(subOrders).values({
         orderId: order.id, shopId: parcel.shopId, shopName: parcel.shopName, address: request.address, status,
-        lines, returnWindowDays: returnWindowDays(), amounts: parcelAmounts(parcel), totalPoisha: parcel.totalPoisha!, deliveryDates: parcel.dates!
+        lines, returnWindowDays: returnWindowDays(), amounts: parcelAmounts(parcel),
+        settlementSnapshot: settlementSnapshot(lines, parcelAmounts(parcel), request.payment, categories, financeSettings, "checkout", now), totalPoisha: parcel.totalPoisha!, deliveryDates: parcel.dates!
       });
     }
     for (const line of view.lines) {
