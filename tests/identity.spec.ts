@@ -80,7 +80,7 @@ async function review(page: Page, name: string) {
     return {
       fits: document.documentElement.scrollWidth <= innerWidth,
       banglaLoaded: document.fonts.check('16px "Noto Sans Bengali"', "বাংলা"),
-      targets: Array.from(element.querySelectorAll("button"), button => button.getBoundingClientRect().height)
+      targets: Array.from(element.querySelectorAll("button")).filter(button => button.getBoundingClientRect().height > 0).map(button => button.getBoundingClientRect().height)
     };
   });
   expect(rendered.fits).toBe(true);

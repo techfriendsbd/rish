@@ -90,6 +90,9 @@ test("signed-in buyer privacy, traced conversion, COD refusal and account deleti
     accountId = (await (await customer.request.get("/api/auth/session")).json()).session.accountId;
     await auth(staff, origin, "backoffice", credentials.staffToken);
     for (const [i, vendor] of vendors.entries()) await auth(vendor, origin, "vendor", credentials.vendorTokens[i]);
+    await page.goto(`/catalog?category=${fixture.tag}`);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `https://rish.bd/catalog?category=${fixture.tag}`);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "index, follow");
     await page.goto("/search?q=" + fixture.tag);
     await expect.poll(async () => page.evaluate(() => sessionStorage.getItem("rish_journey"))).toBeTruthy();
     await expect.poll(async () => { const id = await page.evaluate(() => sessionStorage.getItem("rish_journey")); return (await db`select count(*)::int n from rish_observability.journey_events where journey_id=${id!} and stage='search'`)[0].n; }).toBe(1);
@@ -124,7 +127,7 @@ test("signed-in buyer privacy, traced conversion, COD refusal and account deleti
     const report = await (await staff.request.get("/backoffice/api/reports")).json();
     expect(report.operations.metrics.journey.cart_orders).toBeGreaterThan(0); expect(report.operations.metrics.delivery.cod_refused).toBeGreaterThan(0);
     const staffPage = await staff.newPage(); await staffPage.goto("/backoffice/reports"); await review(staffPage, origin, "launch-measures");
-    await page.goto("/sign-in"); await review(page, origin, "delete-account", async locale => { await page.getByText(deletionCopy[locale].title, { exact: true }).click(); await expect(page.getByRole("button", { name: deletionCopy[locale].action })).toBeDisabled(); });
+    await page.goto("/sign-in"); await review(page, origin, "delete-account", async locale => { await page.getByText(deletionCopy[locale].title, { exact: true }).click(); const button = page.getByRole("button", { name: deletionCopy[locale].action }); await expect(button).toBeDisabled(); expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44); });
     // Keep a non-empty cart to verify account-scoped state is actually removed.
     expect((await post(customer, origin, "/api/cart", { action: "add", offerId: fixture.offerIds[0], quantity: 1 })).ok()).toBe(true);
     const sessionCookies = await customer.cookies(); const duplicate = await browser.newContext({ baseURL: origin, storageState: { cookies: sessionCookies, origins: [] } });
@@ -194,7 +197,8 @@ test("measure home, category and product on simulated mid-range Android and 4G",
         const scripts = new Map(resources.map(resource => [resource.name, resource.bytes]));
         let jsGzipBytes = 0;
         for (const url of scripts.keys()) { const script = await page.request.get(url); expect(script.ok()).toBe(true); jsGzipBytes += gzipSync(await script.body()).length; }
-        const record = { name, locale, ...metrics, jsEncodedBytes: [...scripts.values()].reduce((sum, bytes) => sum + bytes, 0), jsGzipBytes };
+        const imageResources = await page.evaluate(() => (performance.getEntriesByType("resource") as PerformanceResourceTiming[]).filter(entry => entry.name.includes("/api/catalog/photos/")).map(entry => ({ width: new URL(entry.name).searchParams.get("w"), bytes: entry.encodedBodySize })));
+        const record = { name, locale, ...metrics, imageResources, jsEncodedBytes: [...scripts.values()].reduce((sum, bytes) => sum + bytes, 0), jsGzipBytes };
         results.push(record); console.log("Launch performance", JSON.stringify(record)); expect(record.lcp).toBeGreaterThan(0);
       } finally { await context.close(); }
     }
