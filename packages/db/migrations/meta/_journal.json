@@ -99,6 +99,13 @@
       "when": 1797707330646,
       "tag": "0013_launch_observability",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797860808608,
+      "tag": "0014_staff_password_auth",
+      "breakpoints": true
     }
   ]
 }

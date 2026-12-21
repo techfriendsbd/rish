@@ -21,7 +21,7 @@ Use **Draft requirement** for planned behavior, **Proposal** for an approach und
 | ID | Area | Draft requirement |
 | --- | --- | --- |
 | AUTH-01 | BackOffice provisioning | Only the designated superadmin account, `superadming@rish.bd`, can create BackOffice user accounts. |
-| AUTH-02 | BackOffice sign-in | Each staff member signs in with an individual account. Successful sign-in issues a JWT for the BackOffice API. |
+| AUTH-02 | BackOffice sign-in | Each staff member signs in with an individual password and an email OTP. The superadmin password has exactly 12 characters and its OTP goes to `info@banglacraft.org`. Regular staff passwords have exactly 8 characters and OTPs go to registered work emails. Both password lengths require uppercase, lowercase, numeric and special characters from `$#?&@`. Successful sign-in issues a JWT for the BackOffice API. |
 | AUTH-03 | Vendor signup and application | The applicant signs up with email and verifies ownership of the address. After verification, take them to **Become a Vendor** to complete their business profile and upload documents under MP-01. The applicant can sign back in to see their own application status. |
 | AUTH-04 | Vendor access | An accepted applicant uses the same email verification flow to enter the vendor workspace. Vendor API access requires an accepted application and access to the requested business. |
 | AUTH-05 | Customer registration and sign-in | A customer can register with email or **Continue with Google**. Returning through the same method opens the customer account they originally created. |
@@ -32,7 +32,7 @@ Use **Draft requirement** for planned behavior, **Proposal** for an approach und
 | ID | Scenarios to verify |
 | --- | --- |
 | AUTH-01 | The designated superadmin can create a staff account. The API denies the same operation for a regular staff account and for an unauthenticated request. |
-| AUTH-02 | A provisioned staff member signs in with their own account and receives a JWT accepted by the BackOffice API. |
+| AUTH-02 | A provisioned staff member signs in using their password and a valid single-use email OTP and receives a JWT accepted by the BackOffice API. Password proof alone does not issue a JWT. |
 | AUTH-03 | Completing email verification takes the applicant to **Become a Vendor**. The profile form and its submission endpoint require a verified email. After submitting, the applicant can sign in again and view their own application status. |
 | AUTH-04 | Before acceptance, the applicant can view application status and the API denies vendor access. After acceptance, the same account can enter the approved business's workspace. The vendor API denies access to businesses the account has no grant for. |
 | AUTH-05 | Email registration and Google registration each create a customer account. A returning customer using their original method gets the same account. |
@@ -41,7 +41,7 @@ Use **Draft requirement** for planned behavior, **Proposal** for an approach und
 ### Proposed v1 design
 
 - A shared Auth service owns identity, sign-in, and sessions across the three apps. BackOffice JWTs are short-lived and scoped to the BackOffice API, which validates the signature, issuer, audience, and expiry.
-- Staff activate their account through an invitation link and enroll a passkey. BackOffice checks staff permissions for operations such as vendor review.
+- Staff activate their accounts through an invitation link and set their passwords. BackOffice requires a password and email OTP for sign-in and checks staff permissions for operations such as vendor review.
 - Vendor onboarding owns applications, documents, decisions, and vendor access. An authorized BackOffice reviewer accepts an application. Acceptance records the reviewer and grants access to the business. Uploaded documents are accessible to the applicant and authorized reviewers.
 - Vendor signup verifies email ownership before the profile step. Short-lived, single-use codes are the proposed method for vendor email verification. Direct customer email sign-in could use the same flow. Google sign-in associates Google's stable account identifier with the customer account. An explicit linking flow is proposed for customers who want to use both methods with one account.
 - The marketplace package proposes using a verified `+880` mobile number for customer registration and sign-in. Its proposed SMS flow uses a six-digit code, paste and autofill, a 60-second resend wait, a five-minute expiry, at most five sends per number per hour, and a 15-minute lockout after five incorrect attempts. Users can change the number and see resend, expiry, lockout, and delivery-error states. Customer phone sign-in is open under D-10. Facebook sign-in and voice-code fallback are P1 candidates.
@@ -51,7 +51,7 @@ Use **Draft requirement** for planned behavior, **Proposal** for an approach und
 
 | ID | Decision | Requirements affected |
 | --- | --- | --- |
-| D-01 | Confirm the designated superadmin address and choose staff activation and account recovery flows, including superadmin recovery. | AUTH-01, AUTH-02 |
+| D-01 | Confirm ownership of the designated superadmin account and OTP mailbox. Staff activate through individual work-email invitations and choose their passwords. The authorized VPS operator initializes and recovers the superadmin by generating a new password. | AUTH-01, AUTH-02 |
 | D-02 | Choose email codes or links for vendors and choose the customer email credential and verification flow. | AUTH-03, AUTH-04, AUTH-05 |
 | D-03 | Confirm the remaining profile fields, which document uploads are required for each vendor type, who can review them, and what applicants can do after a request for changes or a decline. | AUTH-03, AUTH-04, MP-01, BO-03 |
 | D-04 | Decide whether explicit email and Google account linking is in v1 and how to handle sign-ins that present the same email address. | AUTH-05 |

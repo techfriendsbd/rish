@@ -10,6 +10,7 @@ import { activationLink } from "../packages/rish/src/backoffice/config";
 import { opaqueToken, tokenHash } from "../packages/rish/src/auth/tokens";
 import { vendorCopy } from "../packages/rish/src/vendor/copy";
 import { blankProfile, defaultPolicy } from "../packages/rish/src/vendor/contracts";
+import { fillStaffActivation, fixtureStaffPassword, signInStaff } from "./backoffice-auth-fixtures";
 
 const v = "/vendor/api";
 const b = "/backoffice/api";
@@ -191,15 +192,11 @@ test("verified applicants, private document revisions, review decisions and scop
       });
       return account.id;
     });
-    const cdp = await contexts[2].newCDPSession(staff);
-    await cdp.send("WebAuthn.enable");
-    await cdp.send("WebAuthn.addVirtualAuthenticator", { options: {
-      protocol: "ctap2", transport: "internal", hasResidentKey: true,
-      hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true
-    } });
     await staff.goto(activationLink(new URL(origin), invite));
-    await staff.getByRole("button", { name: "Create passkey", exact: true }).click();
-    await expect(staff).toHaveURL(/\/backoffice$/);
+    await fillStaffActivation(staff);
+    await staff.getByRole("button", { name: "Create password", exact: true }).click();
+    await expect(staff).toHaveURL(/\/backoffice\/sign-in$/);
+    await signInStaff(staff, reviewerEmail, fixtureStaffPassword);
     const reviewerSession = (await (await staff.request.get(b + "/auth/session")).json()).session;
     expect(reviewerSession.accountId).toBe(reviewerId);
     await staff.goto("/backoffice/applications");

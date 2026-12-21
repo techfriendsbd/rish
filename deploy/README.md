@@ -88,7 +88,7 @@ When Rish switches to its own Workspace account, set `RISH_MAIL_RELAY=0`, replac
 
 Set `RISH_BACKOFFICE_ORIGIN=https://rish.bd` and generate an independent `RISH_BACKOFFICE_SECRET` with `openssl rand -hex 32` in the restricted production environment. Keep the key stable across releases. BackOffice uses the configured authentication mail transport, including the private relay at its own allowed address when enabled.
 
-After migration 0002 is applied, the host operator initializes the designated PRD account (`superadming@rish.bd`) once from the live BackOffice container. Run this from the authorized VPS terminal and give the resulting private invitation to the designated account owner through an approved private channel. The invitation is usable once for 24 hours. The owner opens it and enrolls a user-verified passkey.
+After migration 0014 is applied, the host operator initializes the designated PRD account (`superadming@rish.bd`) from the live BackOffice container. Run this from the authorized VPS terminal and give the resulting private 12-character password to the verified designated account owner through an approved private channel. The owner signs in at `https://rish.bd/backoffice/sign-in` using the password and the OTP delivered to `info@banglacraft.org`.
 
 ```sh
 docker exec -it rish-backoffice-1 pnpm backoffice:bootstrap
@@ -100,9 +100,11 @@ If deliberate superadmin recovery is required, the host operator uses:
 docker exec -it rish-backoffice-1 pnpm backoffice:bootstrap --recover
 ```
 
-Recovery revokes existing superadmin sessions and the enrolled passkey, replaces any outstanding invitation, and writes an audit record. Deliver the renewed invitation privately to the verified designated account owner. D-01 remains open for final mailbox confirmation and recovery policy.
+Recovery revokes existing superadmin sessions and pending OTPs, replaces the password with a newly generated password, and writes an audit record. Deliver the replacement password privately to the verified designated account owner. The same command upgrades an existing passkey-era superadmin after migration 0014.
 
-The superadmin invites staff through `/backoffice/staff`. The mail transport submits the activation link to the staff email. An account remains invited until its passkey is enrolled. Resending replaces the previous link. Disabling access revokes the passkey, invitation, and sessions immediately. To restore access or recover a regular staff account, disable the account and restore it with a new invitation. D-07 remains open for final approval of permission grants.
+The superadmin invites staff through `/backoffice/staff`. The mail transport submits the 24-hour activation link to the staff email. An account remains invited until the staff member sets an 8-character password. Both password lengths require uppercase, lowercase, numeric and special characters from `$#?&@`. Every staff sign-in requires a six-digit OTP sent to that staff member's registered work email. OTPs expire after 10 minutes and are single-use. Each account has password and OTP attempt limits, a one-minute cooldown between outstanding code requests and a five-send limit per hour. Resending an invitation replaces the previous link. Disabling access revokes the password, pending OTP, invitation, and sessions immediately. To restore access or recover a regular staff account, disable the account and restore it with a new invitation. D-07 remains open for final approval of permission grants.
+
+Migration 0014 revokes legacy BackOffice sessions and passkeys and marks previous active accounts as invited. Recover the existing superadmin from the host and have that account resend invitations to previously active staff. Invitations for regular staff who were already invited remain usable until their original expiry.
 
 BackOffice JWTs last 15 minutes and require a current active account and persisted session. API callers pass the JWT as `Authorization: Bearer <token>`; the web app uses an HttpOnly session cookie. Use the public sign-in path, a designated test record, and read-only or disposable test data for release smoke. Do not run the opt-in development fixture suite against the live database.
 

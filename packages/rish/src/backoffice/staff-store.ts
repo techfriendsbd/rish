@@ -1,12 +1,13 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 import { getDatabase } from "@rish/db";
 import { accounts } from "@rish/db/identity-schema";
-import { staffAccounts, staffAudit, staffPasskeys, staffSessions } from "@rish/db/backoffice-schema";
+import { staffAccounts, staffAudit, staffCredentials, staffPasskeys, staffSessions } from "@rish/db/backoffice-schema";
 import { opaqueToken, tokenHash } from "../auth/tokens.ts";
 import type { IdentityTransaction } from "../auth/identity-store.ts";
 import { recordStaffAudit } from "./audit.ts";
 import { StaffError, superadminEmail, type StaffChange, type StaffPermission, type StaffView } from "./contracts.ts";
 import { requireStaff } from "./session.ts";
+import { generateSuperadminPassword, hashStaffPassword } from "./password.ts";
 
 type StaffRow = typeof staffAccounts.$inferSelect;
 export const staffColumns = {
@@ -20,7 +21,7 @@ export function staffView(row: StaffRow): StaffView {
   return { accountId, email, status, permissions, createdAt, activatedAt, invitationExpiresAt, invitationSentAt };
 }
 
-// This allowlist deliberately excludes invitation hashes, passkeys and session tokens.
+// This allowlist deliberately excludes invitation hashes, credentials and session tokens.
 export function accessSnapshot(row: StaffRow) {
   return { status: row.status, superadmin: row.email === superadminEmail, permissions: row.permissions, invitationExpiresAt: row.invitationExpiresAt?.toISOString() ?? null };
 }
@@ -49,6 +50,7 @@ async function insertStaff(tx: IdentityTransaction, email: string, permissions: 
 async function invalidateAccess(tx: IdentityTransaction, id: string) {
   await tx.delete(staffSessions).where(eq(staffSessions.accountId, id));
   await tx.delete(staffPasskeys).where(eq(staffPasskeys.accountId, id));
+  await tx.delete(staffCredentials).where(eq(staffCredentials.accountId, id));
 }
 
 export async function createStaff(token: string | undefined, email: string, permissions: StaffPermission[]) {
@@ -121,25 +123,30 @@ export async function markInvitationSent(id: string, token: string) {
 // Trusted host operator entry point. No HTTP route calls it. Existing access is
 // only replaced on deliberate recovery, and all outstanding proofs become invalid.
 export async function bootstrapSuperadmin(recover = false) {
+  const password = generateSuperadminPassword();
+  const passwordHash = await hashStaffPassword(password);
   return getDatabase().transaction(async tx => {
     await tx.execute(sql`select pg_advisory_xact_lock(921703, 0)`);
     const [before] = await tx.select().from(staffAccounts).where(eq(staffAccounts.email, superadminEmail)).for("update");
     if (before && !recover) throw new StaffError("conflict");
-    let result: { row: StaffRow; token: string };
+    let row: StaffRow;
     if (!before) {
-      result = await insertStaff(tx, superadminEmail, []);
+      const [account] = await tx.insert(accounts).values({ scope: "backoffice" }).returning({ id: accounts.id });
+      [row] = await tx.insert(staffAccounts).values({
+        accountId: account.id, email: superadminEmail, status: "active", activatedAt: new Date(), permissions: []
+      }).returning();
     } else {
       await invalidateAccess(tx, before.accountId);
-      const { token, fields } = newInvitation();
-      const [row] = await tx.update(staffAccounts).set({ status: "invited", ...fields })
+      [row] = await tx.update(staffAccounts).set({ status: "active", activatedAt: new Date(),
+        invitationHash: null, invitationExpiresAt: null, invitationIssuedAt: null, invitationSentAt: null })
         .where(eq(staffAccounts.accountId, before.accountId)).returning();
-      result = { row, token };
     }
+    await tx.insert(staffCredentials).values({ accountId: row.accountId, passwordHash });
     await recordStaffAudit(tx, null, {
       action: before ? "staff.superadmin_recovery" : "staff.superadmin_bootstrap", targetType: "staff",
-      targetId: result.row.accountId, targetLabel: superadminEmail,
-      before: before ? accessSnapshot(before) : undefined, after: accessSnapshot(result.row)
+      targetId: row.accountId, targetLabel: superadminEmail,
+      before: before ? accessSnapshot(before) : undefined, after: accessSnapshot(row)
     });
-    return result;
+    return { row, password };
   });
 }

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigint, check, foreignKey, index, jsonb, pgSchema, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { bigint, check, foreignKey, index, integer, jsonb, pgSchema, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { accounts, identityScope } from "./identity-schema.ts";
 
 export const backoffice = pgSchema("rish_backoffice");
@@ -29,6 +29,20 @@ export const staffPasskeys = backoffice.table("passkeys", {
   publicKey: text("public_key").notNull(),
   counter: bigint({ mode: "number" }).notNull(),
   transports: text().array().notNull()
+});
+
+export const staffCredentials = backoffice.table("staff_credentials", {
+  accountId: uuid("account_id").primaryKey().references(() => staffAccounts.accountId, { onDelete: "cascade" }),
+  passwordHash: text("password_hash").notNull(),
+  failedAttempts: integer("failed_attempts").default(0).notNull(),
+  passwordWindowAt: timestampTz("password_window_at"),
+  otpTokenHash: text("otp_token_hash"),
+  otpCodeHash: text("otp_code_hash"),
+  otpExpiresAt: timestampTz("otp_expires_at"),
+  otpAttempts: integer("otp_attempts").default(0).notNull(),
+  otpSentAt: timestampTz("otp_sent_at"),
+  otpWindowAt: timestampTz("otp_window_at"),
+  otpSendCount: integer("otp_send_count").default(0).notNull()
 });
 
 export const staffSessions = backoffice.table("sessions", {

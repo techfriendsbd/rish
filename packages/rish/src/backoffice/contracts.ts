@@ -2,6 +2,13 @@ import { z } from "zod";
 import { identityEmailSchema } from "../auth/contracts.ts";
 
 export const superadminEmail = "superadming@rish.bd";
+export const superadminOtpEmail = "info@banglacraft.org";
+export const passwordCharacters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789$#?&@";
+
+export function validStaffPassword(password: string, superadmin: boolean) {
+  return password.length === (superadmin ? 12 : 8) && !/[^A-Za-z0-9$#?&@]/.test(password) &&
+    /[A-Z]/.test(password) && /[a-z]/.test(password) && /[0-9]/.test(password) && /[$#?&@]/.test(password);
+}
 export const permissions = [
   "vendor.application.read", "vendor.document.read", "vendor.application.decide",
   "catalog.read", "catalog.moderate",

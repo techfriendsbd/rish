@@ -28,6 +28,7 @@ export async function seedAuth(db: ReturnType<typeof connectDatabase>, fixture: 
       await tx`insert into rish_auth.accounts (id, scope) values (${accountId}, 'backoffice')`;
       await tx`insert into rish_backoffice.staff_accounts (account_id, email, status, permissions)
         values (${accountId}, ${accountId + "@example.invalid"}, 'active', ${permissions}::text[])`;
+      await tx`insert into rish_backoffice.staff_credentials (account_id, password_hash) values (${accountId}, 'fixture-only')`;
       const [session] = await tx`insert into rish_backoffice.sessions (account_id, expires_at) values (${accountId}, ${expiresAt}) returning id`;
       staffIds.push(accountId);
       staffTokens.push(await signStaffToken(accountId, session.id, expiresAt));

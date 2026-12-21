@@ -18,7 +18,7 @@
     "./backoffice/session": "./src/backoffice/session.ts",
     "./backoffice/audit": "./src/backoffice/audit.ts",
     "./backoffice/staff": "./src/backoffice/staff.ts",
-    "./backoffice/passkeys": "./src/backoffice/passkeys.ts",
+    "./backoffice/password-auth": "./src/backoffice/password-auth.ts",
     "./auth/styles.css": "./src/auth/auth.css",
     "./vendor/contracts": "./src/vendor/contracts.ts",
     "./vendor": "./src/vendor/service.ts",
@@ -77,7 +77,6 @@
   },
   "dependencies": {
     "@rish/db": "workspace:*",
-    "@simplewebauthn/server": "14.2.1",
     "drizzle-orm": "0.45.4",
     "jose": "^6.3.1",
     "lucide-react": "1.83.0",

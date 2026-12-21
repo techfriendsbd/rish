@@ -47,7 +47,7 @@ export async function staffEndpoint(action: () => Promise<Response>) {
   }
 }
 
-// Cookie-authenticated writes and passkey operations require the configured browser origin.
+// Cookie-authenticated writes and sign-in operations require the configured browser origin.
 // Explicit bearer clients without cookies may send non-browser requests.
 export function checkStaffMutation(request: Request, bearerAllowed = false) {
   const origin = request.headers.get("origin");

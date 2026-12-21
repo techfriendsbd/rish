@@ -1,6 +1,6 @@
 import { and, eq, gt, lt } from "drizzle-orm";
 import { getDatabase } from "@rish/db";
-import { staffAccounts, staffSessions } from "@rish/db/backoffice-schema";
+import { staffAccounts, staffCredentials, staffSessions } from "@rish/db/backoffice-schema";
 import type { IdentityTransaction } from "../auth/identity-store.ts";
 import { allows, permissions, permissionSchema, StaffError, superadminEmail, type AccessRequirement, type StaffAccess } from "./contracts.ts";
 import { signStaffToken, staffTokenLifetime, verifyStaffToken } from "./jwt.ts";
@@ -25,7 +25,8 @@ export async function readStaffPrincipal(token: string | undefined, db?: Databas
   const query = db.select({
     accountId: staffAccounts.accountId, email: staffAccounts.email, permissions: staffAccounts.permissions,
     status: staffAccounts.status, sessionId: staffSessions.id, expiresAt: staffSessions.expiresAt
-  }).from(staffAccounts).innerJoin(staffSessions, eq(staffSessions.accountId, staffAccounts.accountId)).where(and(
+  }).from(staffAccounts).innerJoin(staffCredentials, eq(staffAccounts.accountId, staffCredentials.accountId))
+    .innerJoin(staffSessions, eq(staffSessions.accountId, staffAccounts.accountId)).where(and(
     eq(staffAccounts.accountId, claims.sub), eq(staffSessions.id, claims.jti),
     eq(staffAccounts.status, "active"), gt(staffSessions.expiresAt, new Date())
   ));

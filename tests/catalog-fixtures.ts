@@ -40,6 +40,7 @@ export async function createCatalogFixture(): Promise<CatalogFixture> {
         const expiresAt = new Date(Math.floor(Date.now() / 1000 + 900) * 1000);
         await tx`insert into rish_auth.accounts (id, scope) values (${accountId}, 'backoffice')`;
         await tx`insert into rish_backoffice.staff_accounts (account_id, email, status, permissions) values (${accountId}, ${tag + "-" + index + "@example.invalid"}, 'active', ${[...permissions]})`;
+        await tx`insert into rish_backoffice.staff_credentials (account_id, password_hash) values (${accountId}, 'fixture-only')`;
         await tx`insert into rish_backoffice.sessions (id, account_id, expires_at) values (${sessionId}, ${accountId}, ${expiresAt})`;
         staff.push({ accountId, token: await signStaffToken(accountId, sessionId, expiresAt) });
       }

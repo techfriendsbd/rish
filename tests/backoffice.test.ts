@@ -1,7 +1,8 @@
 import { createHmac, randomUUID } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { allows, provisionSchema, type StaffAccess } from "../packages/rish/src/backoffice/contracts";
+import { allows, provisionSchema, validStaffPassword, type StaffAccess } from "../packages/rish/src/backoffice/contracts";
 import { signStaffToken, staffTokenLifetime, verifyStaffToken } from "../packages/rish/src/backoffice/jwt";
+import { generateSuperadminPassword, hashStaffPassword, verifyStaffPassword } from "../packages/rish/src/backoffice/password";
 
 const secret = "backoffice-unit-test-key-only-at-least-32-bytes";
 const accountId = randomUUID();
@@ -59,5 +60,27 @@ describe("staff permissions", () => {
       .toEqual({ email: "staff@example.test", permissions: ["orders.read"] });
     expect(provisionSchema.safeParse({ email: staff.email, permissions: ["staff.manage"] }).success).toBe(false);
     expect(provisionSchema.safeParse({ email: staff.email, permissions: [], superadmin: true }).success).toBe(false);
+  });
+});
+
+describe("BackOffice password policy", () => {
+  it("requires the account-specific length and all four character groups", () => {
+    expect(validStaffPassword("Ab1$cd2@", false)).toBe(true);
+    expect(validStaffPassword("Ab1$cd2@Ef3#", true)).toBe(true);
+    for (const password of ["Ab1$cd2@", "AB1$CD2@EF3#", "ab1$cd2@ef3#", "Abc$def@Ghi#", "Ab12cd34Ef56", "Ab1!cd2@Ef3#"]) {
+      expect(validStaffPassword(password, true)).toBe(false);
+    }
+    expect(validStaffPassword("Ab1$cd2@Ef3#", false)).toBe(false);
+    for (let n = 0; n < 20; n++) expect(validStaffPassword(generateSuperadminPassword(), true)).toBe(true);
+  });
+
+  it("stores salted hashes and verifies only the matching password", async () => {
+    const password = generateSuperadminPassword();
+    const first = await hashStaffPassword(password);
+    const second = await hashStaffPassword(password);
+    expect(first).not.toBe(second);
+    expect(first).not.toContain(password);
+    expect(await verifyStaffPassword(password, first)).toBe(true);
+    expect(await verifyStaffPassword("Wrong123$Ab#", first)).toBe(false);
   });
 });

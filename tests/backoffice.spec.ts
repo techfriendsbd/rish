@@ -2,33 +2,25 @@ import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { connectDatabase } from "../packages/db/src/client";
 import { bootstrapSuperadmin } from "../packages/rish/src/backoffice/staff-store";
 import { requireStaff } from "../packages/rish/src/backoffice/session";
 import { staffCopy } from "../apps/backoffice/app/components/copy";
+import { fillStaffActivation, fillStaffLogin, fixtureStaffPassword, signInStaff } from "./backoffice-auth-fixtures";
 
 const api = "/backoffice/api";
 const runFixtures = process.env.RISH_BACKOFFICE_TEST === "1";
 const inbox = process.env.RISH_IDENTITY_SMTP_INBOX;
 const reviewDir = process.env.RISH_REVIEW_DIR;
 
-async function virtualPasskey(context: BrowserContext, page: Page) {
-  const client = await context.newCDPSession(page);
-  await client.send("WebAuthn.enable");
-  await client.send("WebAuthn.addVirtualAuthenticator", {
-    options: {
-      protocol: "ctap2", transport: "internal", hasResidentKey: true,
-      hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true
-    }
-  });
-}
-
-async function activate(page: Page, link: string) {
+async function activate(page: Page, link: string, email: string) {
   await page.goto(link);
   await expect(page).toHaveURL(link);
+  await fillStaffActivation(page);
   await page.getByRole("button", { name: staffCopy.en.enroll }).click();
-  await expect(page).toHaveURL(/\/backoffice$/);
+  await expect(page).toHaveURL(/\/backoffice\/sign-in$/);
+  await signInStaff(page, email, fixtureStaffPassword);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(staffCopy.en.account);
 }
 
@@ -114,7 +106,7 @@ test("BackOffice public entry and protected route denial", async ({ page, baseUR
   await matrix(page, "sign-in", baseURL!);
 });
 
-test("staff invitation, passkey, permission gates, disabled access and persisted audit", async ({ browser, baseURL }) => {
+test("staff invitation, password and OTP, permission gates, disabled access and persisted audit", async ({ browser, baseURL }) => {
   test.skip(!runFixtures || new URL(baseURL!).hostname !== "localhost", "Requires explicitly enabled local fixture database.");
   test.setTimeout(240000);
   const origin = new URL(baseURL!).origin;
@@ -129,8 +121,7 @@ test("staff invitation, passkey, permission gates, disabled access and persisted
   try {
     const bootstrap = await bootstrapSuperadmin();
     adminId = bootstrap.row.accountId;
-    await virtualPasskey(context, admin);
-    await activate(admin, origin + "/backoffice/activate#" + bootstrap.token);
+    await signInStaff(admin, bootstrap.row.email, bootstrap.password, true);
     const adminToken = await token(admin);
     await expect(admin.getByRole("link", { name: staffCopy.en.staff })).toBeVisible();
     const bearer = { Authorization: `Bearer ${adminToken}` };
@@ -167,17 +158,18 @@ test("staff invitation, passkey, permission gates, disabled access and persisted
     await row.getByRole("button", { name: staffCopy.en.resend }).click();
     const newInvite = await inviteLink(admin, email, firstInvite, row);
     expect(newInvite).not.toBe(firstInvite);
-    await virtualPasskey(staffContext, staff);
     await staff.goto(firstInvite);
+    await fillStaffActivation(staff);
     await staff.getByRole("button", { name: staffCopy.en.enroll }).click();
     await expect(staff.locator(".auth-error[role=alert]")).toHaveText(staffCopy.en.errors.expired);
     await matrix(staff, "expired-invite", origin, async locale => {
+      await fillStaffActivation(staff);
       await staff.getByRole("button", { name: staffCopy[locale].enroll }).click();
       await expect(staff.locator(".auth-error[role=alert]")).toHaveText(staffCopy[locale].errors.expired);
     });
     await staff.goto(newInvite);
     await matrix(staff, "activation", origin);
-    await activate(staff, newInvite);
+    await activate(staff, newInvite, email);
     const staffToken = await token(staff);
     await requireStaff(staffToken, "vendor.application.read");
     await expect(requireStaff(staffToken, "vendor.document.read")).rejects.toMatchObject({ code: "forbidden" });
@@ -195,6 +187,7 @@ test("staff invitation, passkey, permission gates, disabled access and persisted
     await row.getByLabel(staffCopy.en.permissions["vendor.document.read"], { exact: true }).check();
     await row.getByRole("button", { name: staffCopy.en.save }).click();
     await expect(row.getByRole("status")).toContainText(staffCopy.en.saved);
+    await expect(row.locator("p.bo-muted")).toContainText(staffCopy.en.permissions["vendor.document.read"]);
     await requireStaff(staffToken, "vendor.document.read");
     await matrix(admin, "staff-management", origin, async () => { await row.locator("summary").click(); });
     const readPermission = row.getByLabel(staffCopy.en.permissions["vendor.application.read"], { exact: true });
@@ -207,8 +200,7 @@ test("staff invitation, passkey, permission gates, disabled access and persisted
     await staff.getByRole("button", { name: staffCopy.en.signOut }).click();
     await expect(staff).toHaveURL(/\/backoffice\/sign-in$/);
     await expect(requireStaff(staffToken)).rejects.toMatchObject({ code: "unauthorized" });
-    await staff.getByRole("button", { name: staffCopy.en.signIn }).click();
-    await expect(staff).toHaveURL(/\/backoffice$/);
+    await signInStaff(staff, email, fixtureStaffPassword);
     const returningToken = await token(staff);
     expect((await requireStaff(returningToken)).accountId).toBe(staffId);
 
@@ -217,7 +209,7 @@ test("staff invitation, passkey, permission gates, disabled access and persisted
     await expect(row).toContainText(staffCopy.en.disabled);
     await expect(requireStaff(returningToken)).rejects.toMatchObject({ code: "unauthorized" });
     await staff.goto("/backoffice/sign-in");
-    await staff.getByRole("button", { name: staffCopy.en.signIn }).click();
+    await fillStaffLogin(staff, email, fixtureStaffPassword);
     await expect(staff.locator(".auth-error[role=alert]")).toHaveText(staffCopy.en.errors.proof);
 
     await row.getByRole("button", { name: staffCopy.en.reinvite }).click();
@@ -235,6 +227,15 @@ test("staff invitation, passkey, permission gates, disabled access and persisted
     expect(audit[0].occurred_at).toBeTruthy();
     expect(Object.keys(audit[0].before).sort()).toEqual(["invitationExpiresAt", "permissions", "status", "superadmin"]);
     expect(Object.keys(audit[0].after).sort()).toEqual(["invitationExpiresAt", "permissions", "status", "superadmin"]);
+
+    const recovered = await bootstrapSuperadmin(true);
+    expect(recovered.row.accountId).toBe(adminId);
+    expect(recovered.password).not.toBe(bootstrap.password);
+    await expect(requireStaff(adminToken)).rejects.toMatchObject({ code: "unauthorized" });
+    await admin.goto("/backoffice/sign-in");
+    await fillStaffLogin(admin, bootstrap.row.email, bootstrap.password);
+    await expect(admin.locator(".auth-error[role=alert]")).toHaveText(staffCopy.en.errors.proof);
+    await signInStaff(admin, recovered.row.email, recovered.password);
   } finally {
     // Opt-in local fixtures only. Clean up only accounts created by this test.
     const [createdStaff] = await sql`select account_id from rish_backoffice.staff_accounts where email = ${email}`;
