@@ -51,14 +51,20 @@ async function matrix(page: Page, name: string, origin: string, exercise?: (loca
 }
 
 async function signIn(page: Page, email: string, previous?: string) {
+  type Message = { ID: string; To: { Address: string }[] };
+  async function messagesForAddress(): Promise<Message[]> {
+    const { messages } = await (await fetch(inbox + "/api/v1/search?query=" + encodeURIComponent("to:" + email))).json();
+    return (messages ?? []).filter((message: Message) => message.To.some(recipient => recipient.Address === email));
+  }
+  const existing = inbox ? new Set((await messagesForAddress()).map(message => message.ID)) : new Set<string>();
   await page.goto("/vendor/verify-email");
   await page.getByLabel("Email address").fill(email);
   await page.getByRole("button", { name: "Send a code" }).click();
   let code = "";
   if (!inbox) code = (await page.getByTestId("development-code").textContent())!;
   else await expect.poll(async () => {
-    const { messages } = await (await fetch(inbox + "/api/v1/search?query=" + encodeURIComponent("to:" + email))).json();
-    for (const message of messages ?? []) {
+    for (const message of await messagesForAddress()) {
+      if (existing.has(message.ID)) continue;
       const letter = await (await fetch(inbox + "/api/v1/message/" + message.ID)).json();
       const candidate = String(letter.Text).match(/\b\d{6}\b/)?.[0];
       if (candidate && candidate !== previous) { code = candidate; return true; }

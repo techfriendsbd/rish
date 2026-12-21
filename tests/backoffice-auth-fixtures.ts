@@ -18,7 +18,7 @@ export async function fillStaffLogin(page: Page, email: string, password: string
 
 async function emails(recipient: string): Promise<{ ID: string }[]> {
   const { messages } = await (await fetch(`${inbox}/api/v1/search?query=${encodeURIComponent(`to:${recipient}`)}`)).json();
-  return messages ?? [];
+  return (messages ?? []).filter((message: { To: { Address: string }[] }) => message.To.some(address => address.Address === recipient));
 }
 
 export async function signInStaff(page: Page, email: string, password: string, checkProof = false) {
@@ -27,7 +27,8 @@ export async function signInStaff(page: Page, email: string, password: string, c
   await page.goto("/backoffice/sign-in");
   const response = page.waitForResponse(response => response.url().endsWith("/backoffice/api/auth/password") && response.request().method() === "POST");
   await fillStaffLogin(page, email, password);
-  const { challenge } = await (await response).json();
+  const { challenge, developmentCode } = await (await response).json();
+  if (inbox) expect(developmentCode).toBeUndefined();
   await expect(page.locator("#staff-otp")).toBeVisible();
   let code: string;
   if (!inbox) {
